@@ -64,13 +64,12 @@ jobs:
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: actions/setup-node@v4
         with:
-          version: latest
+          node-version: 24
       - name: Aplicar migraciones pendientes
         run: |
-          supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
-          supabase db push --password "$SUPABASE_DB_PASSWORD"
+          npx --yes supabase@3.4.0 db push --remote "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --yes
 
   deploy:
     name: Despliegue en Vercel

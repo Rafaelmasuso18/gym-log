@@ -18,17 +18,17 @@ jobs:
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: actions/setup-node@v4
         with:
-          version: latest
+          node-version: 24
       - name: Volcar datos (public + cuentas)
         run: |
           set -euo pipefail
           test -n "$BACKUP_PASSPHRASE" || { echo "Falta el secreto BACKUP_PASSPHRASE"; exit 1; }
-          supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
           mkdir -p dump
-          supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --data-only --use-copy -f dump/public-data.sql
-          supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --data-only --use-copy --schema auth -f dump/auth-data.sql
+          S="npx --yes supabase@3.4.0"
+          $S db dump --remote "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --data-only --use-copy --yes -f dump/public-data.sql
+          $S db dump --remote "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --data-only --use-copy --schema auth --yes -f dump/auth-data.sql
           tar -czf backup.tar.gz dump
       - name: Cifrar (AES-256)
         run: |
