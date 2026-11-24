@@ -38,7 +38,7 @@ jobs:
               --symmetric --cipher-algo AES256 -o "gym-log-backup-$stamp.tar.gz.gpg" backup.tar.gz
           rm -rf dump backup.tar.gz
           ls -la
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: gym-log-backup
           path: gym-log-backup-*.tar.gz.gpg
