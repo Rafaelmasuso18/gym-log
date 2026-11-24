@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { asAnon, asUser, createAdmin, createDb, createInvite, expectDbError, makeUser, signUp, type Db } from "./harness.ts";
+import { asAnon, asUser, createAdmin, createDb, createInvite, expectDbError, makeUser, provision, signUp, type Db } from "./harness.ts";
 import { catalogId } from "../../src/lib/domain/catalog.ts";
 import { idFromSlug } from "../../src/lib/domain/ids.ts";
 
@@ -56,12 +56,28 @@ describe("registro con invitación", () => {
     await expectDbError(signUp(db, "eva@test.dev", code), /invalid_invite/);
   });
 
-  it("un usuario no puede darse rol admin escribiendo app_metadata en el registro público", async () => {
-    // El registro público solo puede escribir user_metadata; 'provisioned' vive en app_metadata.
-    const code = await createInvite(db, admin);
-    const id = await signUp(db, "fran@test.dev", code);
+  it("no se puede crear una cuenta (ni admin) con un token inventado, caducado o ya usado", async () => {
+    await expectDbError(
+      db.query(`insert into auth.users (email, raw_user_meta_data) values ('t1@test.dev', '{"provision_token":"inventado"}')`),
+      /invalid_provision_token/,
+    );
+    await db.query(`insert into public.provision_tokens (token, rol, expires_at) values ('viejo', 'admin', now() - interval '1 minute')`);
+    await expectDbError(
+      db.query(`insert into auth.users (email, raw_user_meta_data) values ('t2@test.dev', '{"provision_token":"viejo"}')`),
+      /invalid_provision_token/,
+    );
+    const id = await provision(db, "t3@test.dev", "admin");
     const r = await db.query<{ rol: string }>(`select rol from public.profiles where id = $1`, [id]);
-    expect(r.rows[0].rol).toBe("user");
+    expect(r.rows[0].rol).toBe("admin");
+    // un solo uso
+    const left = await db.query(`select 1 from public.provision_tokens where token <> 'viejo'`);
+    expect(left.rows).toHaveLength(0);
+  });
+
+  it("un usuario no puede leer ni crear tokens de aprovisionamiento", async () => {
+    await expectDbError(asUser(db, ana, () => db.query(`select * from public.provision_tokens`)), /permission denied/);
+    await expectDbError(asUser(db, ana, () => db.query(`insert into public.provision_tokens (token) values ('x')`)), /permission denied/);
+    await expectDbError(asAnon(db, () => db.query(`select * from public.provision_tokens`)), /permission denied/);
   });
 
   it("invite_is_valid solo es ejecutable por service_role", async () => {

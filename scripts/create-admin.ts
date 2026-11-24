@@ -4,6 +4,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createInterface } from "node:readline";
 import { loadEnv, c } from "./lib/env.ts";
+import { provisionUser } from "./lib/provision.ts";
 
 loadEnv();
 
@@ -66,22 +67,15 @@ if (existing) {
   const { error } = await admin.auth.admin.updateUserById(existing.id, {
     password,
     email_confirm: true,
-    app_metadata: { provisioned: true, rol: "admin" },
   });
   if (error) throw error;
   const { error: e2 } = await admin.from("profiles").update({ rol: "admin", updated_at: new Date().toISOString() }).eq("id", existing.id);
   if (e2) throw e2;
   console.log(c.ok(`${email} ya existía: ahora es administrador y se actualizó su contraseña.`));
 } else {
-  const { data, error } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    user_metadata: { nombre, idioma: "es" },
-    app_metadata: { provisioned: true, rol: "admin" },
-  });
-  if (error) {
-    console.error(c.fail(`No se pudo crear el usuario: ${error.message}`));
+  const { data, error } = await provisionUser(admin, { email, password, nombre, rol: "admin" });
+  if (error || !data) {
+    console.error(c.fail(`No se pudo crear el usuario: ${error?.message}`));
     process.exit(1);
   }
   const { data: prof } = await admin.from("profiles").select("rol").eq("id", data.user.id).single();

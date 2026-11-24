@@ -36,13 +36,19 @@ export async function asAnon<T>(db: Db, fn: () => Promise<T>): Promise<T> {
   }
 }
 
-export async function createAdmin(db: Db, email = "admin@test.dev"): Promise<string> {
+/** Crea una cuenta sin invitación con un token de aprovisionamiento (como hace la service_role). */
+export async function provision(db: Db, email: string, rol: "user" | "admin", nombre = "Prov"): Promise<string> {
+  const token = "tok-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  await db.query(`insert into public.provision_tokens (token, rol) values ($1, $2)`, [token, rol]);
   const r = await db.query<{ id: string }>(
-    `insert into auth.users (email, raw_app_meta_data, raw_user_meta_data)
-     values ($1, '{"provisioned": true, "rol": "admin"}', '{"nombre":"Admin"}') returning id`,
-    [email],
+    `insert into auth.users (email, raw_user_meta_data) values ($1, jsonb_build_object('provision_token', $2::text, 'nombre', $3::text)) returning id`,
+    [email, token, nombre],
   );
   return r.rows[0].id;
+}
+
+export async function createAdmin(db: Db, email = "admin@test.dev"): Promise<string> {
+  return provision(db, email, "admin", "Admin");
 }
 
 export async function createInvite(db: Db, adminId: string): Promise<string> {

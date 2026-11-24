@@ -3,6 +3,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { globalExercises } from "../src/lib/domain/catalog.ts";
 import { loadEnv, c } from "./lib/env.ts";
+import { provisionUser } from "./lib/provision.ts";
 
 loadEnv();
 const deep = process.argv.includes("--deep");
@@ -86,8 +87,8 @@ if (URL_ && ANON) {
       const mk = async (n: string) => {
         const email = `doctor-${n}-${Date.now()}@gymlog.invalid`;
         const password = `Dr-${crypto.randomUUID()}`;
-        const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { provisioned: true, rol: "user" }, user_metadata: { nombre: `doctor ${n}` } });
-        if (error) throw error;
+        const { data, error } = await provisionUser(admin, { email, password, nombre: `doctor ${n}`, rol: "user" });
+        if (error || !data) throw error ?? new Error("sin usuario");
         const c2 = createClient(URL_, ANON, { auth: { persistSession: false, autoRefreshToken: false } });
         const { error: e2 } = await c2.auth.signInWithPassword({ email, password });
         if (e2) throw e2;
