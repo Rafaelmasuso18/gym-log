@@ -1,0 +1,46 @@
+name: Copia de seguridad semanal
+
+# Volcado cifrado (AES-256) de la base de datos. Se guarda como artefacto privado del repositorio
+# durante 90 días. Cómo restaurar: ver README.md ("Copias de seguridad").
+on:
+  schedule:
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Volcar datos (public + cuentas)
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE" || { echo "Falta el secreto BACKUP_PASSPHRASE"; exit 1; }
+          supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+          mkdir -p dump
+          supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --data-only --use-copy -f dump/public-data.sql
+          supabase db dump --linked --password "$SUPABASE_DB_PASSWORD" --data-only --use-copy --schema auth -f dump/auth-data.sql
+          tar -czf backup.tar.gz dump
+      - name: Cifrar (AES-256)
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y-%m-%d)
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+              --symmetric --cipher-algo AES256 -o "gym-log-backup-$stamp.tar.gz.gpg" backup.tar.gz
+          rm -rf dump backup.tar.gz
+          ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gym-log-backup
+          path: gym-log-backup-*.tar.gz.gpg
+          retention-days: 90
+          if-no-files-found: error
