@@ -1,0 +1,22 @@
+{
+  "/(app)/admin/page": "app/(app)/admin/page.js",
+  "/(app)/history/page": "app/(app)/history/page.js",
+  "/(app)/history/session/page": "app/(app)/history/session/page.js",
+  "/(app)/onboarding/page": "app/(app)/onboarding/page.js",
+  "/(app)/progress/page": "app/(app)/progress/page.js",
+  "/(app)/routine/page": "app/(app)/routine/page.js",
+  "/(app)/settings/page": "app/(app)/settings/page.js",
+  "/(app)/today/page": "app/(app)/today/page.js",
+  "/(auth)/login/page": "app/(auth)/login/page.js",
+  "/(auth)/register/page": "app/(auth)/register/page.js",
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/api/account/route": "app/api/account/route.js",
+  "/api/admin/users/[id]/route": "app/api/admin/users/[id]/route.js",
+  "/api/avatar/route": "app/api/avatar/route.js",
+  "/api/health/route": "app/api/health/route.js",
+  "/api/register/route": "app/api/register/route.js",
+  "/manifest.webmanifest/route": "app/manifest.webmanifest/route.js",
+  "/page": "app/page.js",
+  "/privacy/page": "app/privacy/page.js"
+}

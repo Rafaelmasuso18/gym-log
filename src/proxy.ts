@@ -34,6 +34,8 @@ export function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
+// Lista explícita (no un patrón "todo menos…"): los patrones con "\." pierden la barra al compilarse y
+// acababan excluyendo TODAS las rutas del proxy.
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|icons|sw\.js|manifest\.webmanifest|favicon\.ico|.*\..*).*)"],
+  matcher: ["/", "/login", "/register", "/today/:path*", "/routine/:path*", "/history/:path*", "/progress/:path*", "/settings/:path*", "/admin/:path*", "/onboarding/:path*", "/body/:path*"],
 };
