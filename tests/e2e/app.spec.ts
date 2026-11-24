@@ -194,4 +194,32 @@ test.describe("Gym Log (modo demo, iPhone 13 Pro / WebKit)", () => {
     expect([info.w, info.h]).toEqual([512, 512]);
     await expect(page.locator('img[width="76"]')).toBeVisible();
   });
+
+  test("importar entrenos desde un CSV de Excel (; y coma decimal) y reimportar sin duplicar", async ({ page }) => {
+    await startFresh(page, TUESDAY);
+    await page.goto("/settings");
+    const csv = [
+      "Fecha;Día;Ejercicio;Serie;Peso;Reps",
+      "16/11/2026;Lunes;Press inclinado;1;60;8",
+      "16/11/2026;Lunes;Press inclinado;2;62,5;7",
+      "16/11/2026;Lunes;Mi ejercicio raro;1;20;12",
+    ].join("\n");
+    const file = { name: "viejo.csv", mimeType: "text/csv", buffer: Buffer.from(csv) };
+    for (let i = 0; i < 2; i++) {
+      await page.getByTestId("import-input").setInputFiles(file);
+      await expect(page.getByText("1 entreno")).toBeVisible();
+      await expect(page.getByText(/3 series/)).toBeVisible();
+      if (i === 0) await expect(page.getByText(/1 ejercicio nuevo/)).toBeVisible();
+      await page.getByRole("button", { name: "Importar", exact: true }).click();
+      await expect(page.getByRole("dialog")).toBeHidden();
+    }
+    await page.goto("/history");
+    await page.getByRole("button", { name: /^2026-11-16/ }).click();
+    await page.getByRole("link", { name: /Lunes/ }).first().click();
+    const press = page.getByRole("group", { name: "Press inclinado" });
+    await expect(press.getByLabel("Peso (kg) serie 2", { exact: true })).toHaveValue("62,5");
+    await expect(press.getByLabel("Peso (kg) serie 3", { exact: true })).toHaveValue(""); // fila objetivo vacía, no un duplicado
+    await expect(press.getByText("2/3")).toBeVisible();
+    await expect(page.getByRole("group", { name: "Mi ejercicio raro" })).toBeVisible();
+  });
 });

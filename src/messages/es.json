@@ -311,6 +311,7 @@
     "exportHelp": "Descarga todo lo que has registrado. Tuyo siempre.",
     "exportWorkouts": "Entrenos (CSV)",
     "exportWeight": "Peso corporal (CSV)",
+    "importCsv": "Importar entrenos (CSV)",
     "exportJson": "Todo (JSON, con foto)",
     "account": "Cuenta",
     "adminPanel": "Administración",
@@ -339,6 +340,24 @@
     "photoLoading": "Cargando…",
     "zoom": "Zoom",
     "photoHint": "Arrastra para encuadrar. Se guardará recortada a {size}×{size} y sin datos de ubicación."
+  },
+  "import": {
+    "title": "Importar entrenos",
+    "reading": "Leyendo el archivo…",
+    "readError": "No se pudo leer el archivo. Guárdalo como CSV (desde Excel: Guardar como → CSV) e inténtalo de nuevo.",
+    "missing": "Faltan columnas obligatorias: {cols}. Usa los nombres: fecha, ejercicio, reps (y opcionales: día, serie, peso, lado, rpe, notas).",
+    "noRows": "No se encontró ninguna serie válida (revisa fechas y repeticiones).",
+    "sessions": "{count, plural, one {# entreno} other {# entrenos}}",
+    "sets": "{count, plural, one {# serie} other {# series}}",
+    "range": "Del {from} al {to}",
+    "matched": "{count, plural, one {# ejercicio reconocido} other {# ejercicios reconocidos}}",
+    "created": "{count, plural, one {# ejercicio nuevo se creará como propio} other {# ejercicios nuevos se crearán como propios}}: {names}",
+    "skipped": "{count, plural, one {Se ignorará # fila (sin fecha, ejercicio o repeticiones).} other {Se ignorarán # filas (sin fecha, ejercicio o repeticiones).}}",
+    "safe": "Importar no borra nada. Si repites la importación del mismo archivo, no se duplica.",
+    "format": "Columnas admitidas: fecha, día, ejercicio, serie, peso, reps, lado, rpe, notas. Acepta coma o punto decimal y fechas como 23/11/2026 o 2026-11-23.",
+    "confirm": "Importar",
+    "importing": "Importando…",
+    "done": "Importados {sessions} entrenos ({sets} series)"
   },
   "admin": {
     "title": "Administración",

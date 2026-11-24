@@ -1,11 +1,12 @@
 "use client";
 
-import { Download, LogOut, RefreshCw, ShieldCheck, Trash2, UserCog } from "lucide-react";
+import { Download, LogOut, RefreshCw, ShieldCheck, Trash2, Upload, UserCog } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useApp, useSyncState, type Theme } from "@/components/AppProvider";
 import { AvatarButton, AvatarEditor } from "@/components/avatar";
+import { ImportSheet } from "@/components/ImportSheet";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Page, PageHeader } from "@/components/Shell";
 import { Button, Card, Input, Segmented, Sheet, Toggle } from "@/components/ui";
@@ -44,6 +45,7 @@ export default function SettingsPage() {
   const { locale } = useLocale();
   const syncState = useSyncState();
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [importFile, setImportFile] = useState<File | null>(null);
   const [delOpen, setDelOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [delBusy, setDelBusy] = useState(false);
@@ -154,6 +156,10 @@ export default function SettingsPage() {
             <Button variant="secondary" onClick={exportAll}>
               <Download size={18} /> {t("exportJson")}
             </Button>
+            <label className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-accent-soft px-5 text-base font-semibold text-accent-ink active:brightness-95">
+              <Upload size={18} /> {t("importCsv")}
+              <input type="file" accept=".csv,text/csv,text/plain" className="sr-only" data-testid="import-input" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setImportFile(f); }} />
+            </label>
           </div>
         </Section>
 
@@ -186,6 +192,7 @@ export default function SettingsPage() {
       </Page>
 
       <AvatarEditor file={photoFile} onClose={() => setPhotoFile(null)} />
+      <ImportSheet file={importFile} onClose={() => setImportFile(null)} />
 
       <Sheet
         open={delOpen}

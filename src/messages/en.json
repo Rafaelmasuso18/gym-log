@@ -311,6 +311,7 @@
     "exportHelp": "Download everything you've logged. It's always yours.",
     "exportWorkouts": "Workouts (CSV)",
     "exportWeight": "Body weight (CSV)",
+    "importCsv": "Import workouts (CSV)",
     "exportJson": "Everything (JSON, with photo)",
     "account": "Account",
     "adminPanel": "Administration",
@@ -339,6 +340,24 @@
     "photoLoading": "Loading…",
     "zoom": "Zoom",
     "photoHint": "Drag to frame it. It will be saved cropped to {size}×{size} with no location data."
+  },
+  "import": {
+    "title": "Import workouts",
+    "reading": "Reading the file…",
+    "readError": "Could not read the file. Save it as CSV (in Excel: Save as → CSV) and try again.",
+    "missing": "Required columns are missing: {cols}. Use the names: fecha/date, ejercicio/exercise, reps (optional: day, set, weight, side, rpe, notes).",
+    "noRows": "No valid set was found (check dates and reps).",
+    "sessions": "{count, plural, one {# workout} other {# workouts}}",
+    "sets": "{count, plural, one {# set} other {# sets}}",
+    "range": "From {from} to {to}",
+    "matched": "{count, plural, one {# exercise recognised} other {# exercises recognised}}",
+    "created": "{count, plural, one {# new exercise will be created as custom} other {# new exercises will be created as custom}}: {names}",
+    "skipped": "{count, plural, one {# row will be ignored (no date, exercise or reps).} other {# rows will be ignored (no date, exercise or reps).}}",
+    "safe": "Importing deletes nothing. Importing the same file again does not duplicate anything.",
+    "format": "Supported columns: date, day, exercise, set, weight, reps, side, rpe, notes. Comma or dot decimals and dates like 23/11/2026 or 2026-11-23 are accepted.",
+    "confirm": "Import",
+    "importing": "Importing…",
+    "done": "Imported {sessions} workouts ({sets} sets)"
   },
   "admin": {
     "title": "Administration",
