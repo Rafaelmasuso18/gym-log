@@ -15,11 +15,11 @@ function fakeWebp(size = 200): Uint8Array {
 
 describe("foto de perfil: validación en servidor", () => {
   it("acepta un WebP válido de tamaño razonable", () => {
-    expect(validateAvatar(fakeWebp(40_000), "image/webp")).toEqual({ ok: true });
+    expect(validateAvatar(fakeWebp(40_000), "image/webp")).toEqual({ ok: true, mime: "image/webp" });
   });
   it("rechaza un archivo demasiado grande (>500 KB)", () => {
     expect(validateAvatar(fakeWebp(AVATAR_MAX_BYTES + 1), "image/webp")).toEqual({ ok: false, reason: "too_large" });
-    expect(validateAvatar(fakeWebp(AVATAR_MAX_BYTES), "image/webp")).toEqual({ ok: true });
+    expect(validateAvatar(fakeWebp(AVATAR_MAX_BYTES), "image/webp")).toEqual({ ok: true, mime: "image/webp" });
   });
   it("rechaza un tipo falso: un PNG o un EXE declarado como WebP", () => {
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0]);
@@ -29,6 +29,12 @@ describe("foto de perfil: validación en servidor", () => {
   });
   it("rechaza un WebP real declarado con otro tipo MIME", () => {
     expect(validateAvatar(fakeWebp(), "image/png")).toEqual({ ok: false, reason: "mime_mismatch" });
+  });
+  it("acepta también JPEG real, y lo rechaza si se declara como otra cosa", () => {
+    const jpg = new Uint8Array(2000);
+    jpg.set([0xff, 0xd8, 0xff, 0xe0]);
+    expect(validateAvatar(jpg, "image/jpeg")).toEqual({ ok: true, mime: "image/jpeg" });
+    expect(validateAvatar(jpg, "image/webp")).toEqual({ ok: false, reason: "mime_mismatch" });
   });
   it("rechaza vacío y cabeceras truncadas", () => {
     expect(validateAvatar(new Uint8Array(0), "image/webp")).toEqual({ ok: false, reason: "empty" });

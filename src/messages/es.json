@@ -387,7 +387,7 @@
     "typeToConfirm": "Escribe {word} para confirmar",
     "cancel": "Cancelar",
     "photoHeicError": "No se pudo convertir la foto HEIC. Prueba con otra.",
-    "photoError": "No se pudo leer la imagen.",
+    "photoError": "No se pudo abrir esta imagen. Prueba con una foto JPG, PNG, WebP, AVIF o HEIC.",
     "photoTooLarge": "La foto es demasiado grande.",
     "photoUploadError": "No se pudo subir la foto. Inténtalo de nuevo.",
     "photoSaved": "Foto actualizada",

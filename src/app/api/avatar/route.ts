@@ -21,10 +21,11 @@ export async function POST(req: Request) {
   const v = validateAvatar(bytes, file.type);
   if (!v.ok) return json({ error: v.reason }, v.reason === "too_large" ? 413 : 400);
 
+  // El nombre se mantiene (lo exige la política de Storage); el tipo real va en contentType.
   const path = `${ctx.user.id}/avatar.webp`;
   const up = await ctx.supabase.storage.from(BUCKET).upload(path, bytes, {
     upsert: true,
-    contentType: "image/webp",
+    contentType: v.mime,
     cacheControl: "3600",
   });
   if (up.error) return json({ error: "upload_failed" }, 500);

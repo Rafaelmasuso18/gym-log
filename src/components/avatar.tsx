@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "./AppProvider";
 import { Avatar, Button, Sheet, useToast } from "./ui";
-import { AVATAR_SIZE, cropRect, isHeic, loadImage, normalizeImage, renderAvatar, type Crop } from "@/lib/avatarClient";
+import { AVATAR_ACCEPT, AVATAR_SIZE, cropRect, isHeic, openImage, renderAvatar, type Crop } from "@/lib/avatarClient";
 import { getSupabase } from "@/lib/supabase/browser";
 
 /** URL local (blob) de la foto: se guarda en IndexedDB para verla sin conexión. */
@@ -71,7 +71,7 @@ export function AvatarButton({ onFile }: { onFile: (f: File) => void }) {
       <input
         ref={input}
         type="file"
-        accept="image/*"
+        accept={AVATAR_ACCEPT}
         className="sr-only"
         tabIndex={-1}
         data-testid="avatar-input"
@@ -109,8 +109,7 @@ export function AvatarEditor({ file, onClose }: { file: File | null; onClose: ()
     let url: string | null = null;
     (async () => {
       try {
-        const blob = await normalizeImage(file);
-        const el = await loadImage(blob);
+        const el = await openImage(file);
         url = el.src;
         setImg(el);
       } catch {
@@ -136,7 +135,7 @@ export function AvatarEditor({ file, onClose }: { file: File | null; onClose: ()
       }
       await sync?.trigger(); // que no quede nada pendiente del perfil antes de que el servidor lo toque
       const body = new FormData();
-      body.append("file", new File([blob], "avatar.webp", { type: "image/webp" }));
+      body.append("file", new File([blob], "avatar", { type: blob.type }));
       const res = await fetch("/api/avatar", { method: "POST", body });
       const out = (await res.json().catch(() => ({}))) as { error?: string; avatar_path?: string; updated_at?: string };
       if (!res.ok) {
@@ -148,7 +147,7 @@ export function AvatarEditor({ file, onClose }: { file: File | null; onClose: ()
       toast(t("photoSaved"));
       onClose();
     } catch (e) {
-            setError((e as Error).message === "webp_unsupported" ? t("photoWebpError") : navigator.onLine ? t("photoUploadError") : t("photoOffline"));
+      setError((e as Error).message === "too_large" ? t("photoTooLarge") : navigator.onLine ? t("photoUploadError") : t("photoOffline"));
     } finally {
       setBusy(false);
     }

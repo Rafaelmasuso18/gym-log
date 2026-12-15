@@ -404,7 +404,7 @@ describe("foto de perfil (Storage)", () => {
       `select public, file_size_limit::text, allowed_mime_types from storage.buckets where id = 'avatars'`);
     expect(r.rows[0].public).toBe(false);
     expect(Number(r.rows[0].file_size_limit)).toBe(512000);
-    expect(r.rows[0].allowed_mime_types).toEqual(["image/webp"]);
+    expect(r.rows[0].allowed_mime_types).toEqual(["image/webp", "image/jpeg"]);
   });
 
   it("el propietario puede subir, leer, reemplazar y borrar su foto", async () => {
