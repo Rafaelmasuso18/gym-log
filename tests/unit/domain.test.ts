@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseDecimal, toInputString, formatWeight } from "@/lib/domain/numbers";
 import { addDays, addMonths, dateStr, diffDays, isDateStr, sessionDateFromStart, weekStart, weekdayIndex, daysInMonth } from "@/lib/domain/dates";
-import { bestsOf, detectRecords, doubleProgression, estimate1RM, suggestDay, totalVolume, weightIncrement } from "@/lib/domain/training";
+import { bestsOf, detectRecords, doubleProgression, estimate1RM, suggestDay, totalVolume, weekdayOfName, weightIncrement } from "@/lib/domain/training";
 import { movingAverage, weeklyTrend } from "@/lib/domain/movingAverage";
 import { CATALOG, catalogId, exercisesSeedSql, globalExercises } from "@/lib/domain/catalog";
 import { idFromSlug, newId, UUID_RE } from "@/lib/domain/ids";
@@ -167,6 +167,43 @@ describe("día sugerido", () => {
   });
   it("sin días → null", () => {
     expect(suggestDay([], [], "2026-11-24")).toBeNull();
+  });
+
+  describe("días con nombre de día de la semana (rutina de Rafa)", () => {
+    const named = [
+      { id: "lun", orden: 0, nombre: "Lunes · Pecho, hombro, tríceps" },
+      { id: "mar", orden: 1, nombre: "Martes · Espalda, bíceps" },
+      { id: "mie", orden: 2, nombre: "Miércoles · Pierna" },
+      { id: "jue", orden: 3, nombre: "Jueves · Torso" },
+      { id: "vie", orden: 4, nombre: "Viernes · Pierna" },
+    ];
+    it("FALLO REPORTADO: tras días sin entrenar, un miércoles sugiere el miércoles (no el martes)", () => {
+      // Último entreno el lunes de la semana pasada; hoy es miércoles 25/11/2026
+      expect(suggestDay(named, [{ fecha: "2026-11-16", routine_day_id: "lun" }], "2026-11-25")).toBe("mie");
+      // Entrenó el lunes 23 y se saltó el martes: el miércoles sigue siendo miércoles
+      expect(suggestDay(named, [{ fecha: "2026-11-23", routine_day_id: "lun" }], "2026-11-25")).toBe("mie");
+    });
+    it("sin historial también sigue el calendario", () => {
+      expect(suggestDay(named, [], "2026-11-26")).toBe("jue");
+    });
+    it("si hoy ya hay sesión (p. ej. hizo el martes un miércoles), se retoma esa", () => {
+      expect(suggestDay(named, [{ fecha: "2026-11-25", routine_day_id: "mar" }], "2026-11-25")).toBe("mar");
+    });
+    it("el fin de semana (sin día que coincida) vuelve a la rotación", () => {
+      const s = [{ fecha: "2026-11-27", routine_day_id: "vie" }];
+      expect(suggestDay(named, s, "2026-11-28")).toBe("lun");
+    });
+    it("funciona con nombres en inglés y sin tildes", () => {
+      const en = [
+        { id: "a", orden: 0, nombre: "Monday · Chest" },
+        { id: "b", orden: 1, nombre: "Wednesday - Legs" },
+      ];
+      expect(suggestDay(en, [], "2026-11-25")).toBe("b");
+      expect(weekdayOfName("miercoles pierna")).toBe(2);
+      expect(weekdayOfName("MIÉRCOLES")).toBe(2);
+      expect(weekdayOfName("Push")).toBeNull();
+      expect(weekdayOfName("Martillo y curl")).toBeNull(); // "martillo" no es "martes"
+    });
   });
 });
 

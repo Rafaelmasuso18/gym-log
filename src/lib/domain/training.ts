@@ -1,4 +1,4 @@
-import { addDays, diffDays, weekStart } from "./dates.ts";
+import { addDays, diffDays, weekStart, weekdayIndex } from "./dates.ts";
 import { round1, round2 } from "./numbers.ts";
 
 /** Una serie "limpia" para cálculos (sin borradas). */
@@ -110,6 +110,31 @@ export function detectRecords(previous: SetLite[], candidate: SetLite): RecordKi
 export interface DayLite {
   id: string;
   orden: number;
+  /** Nombre del día en la rutina ("Miércoles · Pierna"); si empieza por un día de la semana, manda. */
+  nombre?: string;
+}
+
+const WEEKDAYS: string[][] = [
+  ["lunes", "lun", "monday", "mon"],
+  ["martes", "mar", "tuesday", "tue", "tues"],
+  ["miercoles", "mie", "mier", "wednesday", "wed"],
+  ["jueves", "jue", "thursday", "thu", "thur", "thurs"],
+  ["viernes", "vie", "friday", "fri"],
+  ["sabado", "sab", "saturday", "sat"],
+  ["domingo", "dom", "sunday", "sun"],
+];
+
+/** 0 = lunes … 6 = domingo si el nombre del día EMPIEZA por un día de la semana (ES/EN); si no, null. */
+export function weekdayOfName(nombre: string | undefined): number | null {
+  if (!nombre) return null;
+  const first = nombre
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim()
+    .split(/[^a-z]+/)[0];
+  const i = WEEKDAYS.findIndex((names) => names.includes(first));
+  return i >= 0 ? i : null;
 }
 
 export interface SessionLite {
@@ -120,9 +145,12 @@ export interface SessionLite {
 /**
  * Día sugerido para `today`:
  *  1. Si ya hay una sesión hoy de un día de la rutina → ese día (se está retomando).
- *  2. Si no, el siguiente en la rotación después del último día entrenado que aún no se haya
+ *  2. Si algún día de la rutina se llama como el día de la semana de hoy ("Miércoles · Pierna"
+ *     un miércoles) → ese día, aunque no se haya entrenado en varios días. Así la rutina no se
+ *     desincroniza del calendario al saltarse entrenos.
+ *  3. Si no (fin de semana, o días sin nombre de día de la semana), el siguiente en la rotación después del último día entrenado que aún no se haya
  *     hecho esta semana. Si ya se hicieron todos esta semana, se empieza otra vuelta.
- *  3. Sin historial → el primer día.
+ *  4. Sin historial → el primer día.
  */
 export function suggestDay(days: DayLite[], sessions: SessionLite[], today: string): string | null {
   const ordered = [...days].sort((a, b) => a.orden - b.orden);
@@ -134,6 +162,9 @@ export function suggestDay(days: DayLite[], sessions: SessionLite[], today: stri
 
   const todays = relevant.filter((s) => s.fecha === today);
   if (todays.length) return todays[todays.length - 1].routine_day_id;
+
+  const byWeekday = ordered.find((d) => weekdayOfName(d.nombre) === weekdayIndex(today));
+  if (byWeekday) return byWeekday.id;
 
   if (!relevant.length) return ordered[0].id;
 

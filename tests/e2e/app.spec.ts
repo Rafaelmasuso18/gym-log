@@ -70,6 +70,17 @@ test.describe("Gym Log (modo demo, iPhone 13 Pro / WebKit)", () => {
     await expect(page.getByRole("group", { name: "Elevaciones laterales en polea" }).getByLabel("Peso (kg) serie 1", { exact: true })).toHaveValue("10");
   });
 
+  test("tras varios días sin entrenar, Hoy sugiere el día de la semana correcto", async ({ page }) => {
+    await startFresh(page, MONDAY);
+    await logSet(page, "Press inclinado", 1, "60", "8");
+    await page.waitForTimeout(800);
+    // Sin entrenar martes: el miércoles de la semana siguiente debe proponer "Miércoles", no "Martes"
+    await page.clock.setFixedTime(new Date("2026-12-02T10:00:00+01:00"));
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 2, name: "Miércoles · Pierna" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Miércoles/ })).toHaveAttribute("aria-selected", "true");
+  });
+
   test("editar la rutina no cambia el pasado", async ({ page }) => {
     await startFresh(page);
     await logSet(page, "Press inclinado", 1, "60", "8");
