@@ -357,7 +357,7 @@
     "format": "Columnas admitidas: fecha, día, ejercicio, serie, peso, reps, lado, rpe, notas. Acepta coma o punto decimal y fechas como 23/11/2026 o 2026-11-23.",
     "confirm": "Importar",
     "importing": "Importando…",
-    "done": "Importados {sessions} entrenos ({sets} series)"
+    "done": "{sessions, plural, one {Importado # entreno} other {Importados # entrenos}} ({sets, plural, one {# serie} other {# series}})"
   },
   "admin": {
     "title": "Administración",

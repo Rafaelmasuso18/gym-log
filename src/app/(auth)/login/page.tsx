@@ -7,7 +7,6 @@ import { useState, type FormEvent } from "react";
 import { Button, Input } from "@/components/ui";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Logo } from "@/components/Logo";
-import { LANG_TOUCHED_KEY } from "@/components/AppProvider";
 import { loginSchema } from "@/lib/schemas";
 import { getSupabase } from "@/lib/supabase/browser";
 import { IS_DEMO } from "@/lib/env";
@@ -63,7 +62,7 @@ export default function LoginPage() {
         </Link>
       </p>
       <div className="mt-8">
-        <LanguagePicker label={t("language")} onPick={() => sessionStorage.setItem(LANG_TOUCHED_KEY, "1")} />
+        <LanguagePicker label={t("language")} />
       </div>
       <p className="mt-6 text-center text-sm">
         <Link href="/privacy" className="text-muted underline underline-offset-4">

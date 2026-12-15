@@ -5,6 +5,15 @@ import type { GymDB } from "./db.ts";
 import { loadHistoryIndex } from "./repo.ts";
 import type { ExerciseRow, SessionRow, SetRow } from "./types.ts";
 
+/** JSON con las claves ordenadas, para comparar objetos sin depender del orden. */
+export function stableStringify(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stableStringify).join(",")}]`;
+  if (v && typeof v === "object") {
+    return `{${Object.keys(v as Record<string, unknown>).sort().map((k) => `${JSON.stringify(k)}:${stableStringify((v as Record<string, unknown>)[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(v) ?? "null";
+}
+
 export const summaryId = (userId: string, ws: string) => idFromSlug(`ws:${userId}:${ws}`);
 
 function sessionsOfWeek(sessions: SessionRow[], setsBySession: Map<string, SetRow[]>, ws: string, exMap: Map<string, ExerciseRow>): SummarySession[] {
@@ -72,7 +81,9 @@ export async function refreshSummaries(db: GymDB, userId: string, today: string)
     if (data.sesiones.hechas === 0 && data.peso.mediciones === 0) continue;
     const id = summaryId(userId, ws);
     const prev = await db.weekly_summaries.get(id);
-    if (prev && !prev.deleted_at && JSON.stringify(prev.datos_json) === JSON.stringify(data)) continue;
+    // Comparación independiente del orden de las claves: Postgres (jsonb) las reordena al guardar, y con
+    // JSON.stringify el resumen "cambiaba" en cada arranque y se resubía siempre.
+    if (prev && !prev.deleted_at && stableStringify(prev.datos_json) === stableStringify(data)) continue;
     const now = new Date().toISOString();
     await db.weekly_summaries.put({
       id, user_id: userId, semana_inicio: ws, datos_json: data, created_at: prev?.created_at ?? now,

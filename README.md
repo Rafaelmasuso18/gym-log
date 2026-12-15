@@ -32,24 +32,26 @@ En modo demo todo vive en el navegador. Sin variables de Supabase la app arranca
 2. **GitHub:** `gh repo create gym-log --private --source . --push`.
 3. **Supabase (UE):** `npx supabase projects create gym-log --org-id <ORG> --region eu-west-2 --db-password <PW>` → `npx supabase link --project-ref <REF>` → `npx supabase db push`. En el panel de Auth: desactivar "Confirm email" (o `supabase config push`).
 4. **Vercel:** `npx vercel link` y variables de entorno (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` públicas; `SUPABASE_SERVICE_ROLE_KEY` **secreta**, solo servidor).
-5. **Secretos de GitHub Actions:** `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `BACKUP_PASSPHRASE`.
+5. **Secretos de GitHub Actions:** `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_URL` (URL del **pooler** IPv4 con la contraseña: `postgresql://postgres.<REF>:<PW>@aws-1-<región>.pooler.supabase.com:5432/postgres`; los runners de GitHub no tienen IPv6), `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `BACKUP_PASSPHRASE`.
+   Los despliegues automáticos de la integración Git de Vercel están desactivados (`vercel.json`): solo despliega el CI, **después** de aplicar las migraciones.
 6. **Administrador:** `npm run create-admin -- --email tu@correo --name Rafa`, entra en la app → Ajustes → Administración → *Nueva* invitación y compártela.
 
 Nunca se guarda ningún secreto en el repositorio (`.env*` está en `.gitignore`); se usan variables de Vercel y secretos de GitHub.
 
 ## CI/CD (`.github/workflows`)
-- **ci.yml** — en cada push: lint, tipos, unitarios, **tests de RLS** y **e2e (WebKit)**. En `main`, si todo pasa: migraciones (`supabase db push`) y despliegue a Vercel.
+- **ci.yml** — en cada push a `main` y en cada pull request: lint, tipos, unitarios, **tests de RLS** y **e2e (WebKit)**. En `main`, si todo pasa: migraciones (`supabase db push` por el pooler) y despliegue a Vercel.
 - **keepalive.yml** — cada 3 días llama a `rpc/keepalive` (SQL real) para evitar la pausa por inactividad de Supabase Free.
-- **backup.yml** — cada lunes, volcado de datos cifrado (AES-256) como artefacto privado, 90 días.
+- **backup.yml** — cada lunes: volcado de esquema y datos, **verificado** (`scripts/verify-dump.ts`: tablas clave presentes, catálogo no vacío, usuarios = perfiles; el resumen del job muestra las filas por tabla), cifrado con AES-256 y **comprobado descifrándolo** antes de guardarlo como artefacto privado 90 días.
 - **dependabot.yml** — actualizaciones semanales de npm y Actions.
 
 ### Copias de seguridad: restaurar
 1. Descarga el artefacto `gym-log-backup` de la pestaña *Actions* y descífralo:
    ```powershell
    gpg --output backup.tar.gz --decrypt gym-log-backup-AAAA-MM-DD.tar.gz.gpg
-   tar -xzf backup.tar.gz     # → dump/public-data.sql y dump/auth-data.sql
+   tar -xzf backup.tar.gz     # → dump/schema.sql, dump/public-data.sql y dump/auth-data.sql
+   node scripts/verify-dump.ts dump   # filas por tabla
    ```
-2. Crea un proyecto Supabase nuevo y aplica el esquema: `npx supabase link --project-ref <NUEVO>` + `npx supabase db push`.
+2. Crea un proyecto Supabase nuevo y aplica el esquema: `npx supabase link --project-ref <NUEVO>` + `npx supabase db push` (las migraciones del repo; `dump/schema.sql` sirve de referencia del esquema exacto de esa fecha).
 3. Restaura los datos (primero las cuentas): `psql "<cadena de conexión>" -f dump/auth-data.sql` y después `-f dump/public-data.sql`.
 4. Actualiza las variables en Vercel y los secretos de GitHub. Las fotos de perfil (opcionales) no van en el volcado: cada usuario puede volver a subirla.
 5. Verifica con `npm run doctor -- --deep`.

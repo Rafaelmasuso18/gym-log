@@ -7,7 +7,6 @@ import { useState, type FormEvent } from "react";
 import { Button, Input } from "@/components/ui";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Logo } from "@/components/Logo";
-import { LANG_TOUCHED_KEY } from "@/components/AppProvider";
 import { registerSchema } from "@/lib/schemas";
 import { getSupabase } from "@/lib/supabase/browser";
 import { useLocale } from "@/i18n/provider";
@@ -56,11 +55,6 @@ export default function RegisterPage() {
           router.replace("/login");
           return;
         }
-      }
-      try {
-        sessionStorage.setItem(LANG_TOUCHED_KEY, "1");
-      } catch {
-        /* ignorar */
       }
       router.replace("/onboarding");
     } catch {

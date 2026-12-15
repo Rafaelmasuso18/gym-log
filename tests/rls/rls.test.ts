@@ -448,3 +448,18 @@ describe("latido (keepalive)", () => {
     await expectDbError(asAnon(db, () => db.query(`select * from public.exercises`)), /permission denied/);
   });
 });
+
+describe("endurecimiento (asesor de Supabase)", () => {
+  it("is_admin() ya no está en el esquema público (no se puede llamar por /rest/v1/rpc)", async () => {
+    await expectDbError(asUser(db, ana, () => db.query(`select public.is_admin()`)), /does not exist/);
+  });
+  it("los anónimos no pueden usar el esquema privado", async () => {
+    await expectDbError(asAnon(db, () => db.query(`select private.is_admin()`)), /permission denied/);
+  });
+  it("las políticas siguen funcionando con la función privada", async () => {
+    const asAdmin = await asUser(db, admin, () => db.query<{ v: boolean }>(`select private.is_admin() as v`));
+    expect(asAdmin.rows[0].v).toBe(true);
+    const asAna = await asUser(db, ana, () => db.query<{ v: boolean }>(`select private.is_admin() as v`));
+    expect(asAna.rows[0].v).toBe(false);
+  });
+});

@@ -43,3 +43,13 @@ Decisiones tomadas por mi cuenta (elegí siempre la opción más sencilla). Cada
 30. **Node 24 en CI**, TypeScript ejecutado directamente por Node en los scripts (`node scripts/x.ts`).
 31. **Despliegue desde Actions con la CLI de Vercel** (no la integración Git) para que las migraciones y los tests anteceden siempre al despliegue.
 32. **Copias de seguridad**: `supabase db dump` de datos (`public` + `auth`), cifrado AES-256 con GPG, artefacto privado del repo 90 días. Los archivos de fotos no van en el volcado (son opcionales y se pueden volver a subir).
+
+## Revisión (diciembre 2026)
+33. **CI y copias por el pooler IPv4 de Supabase** (`SUPABASE_DB_URL`): los runners de GitHub no tienen IPv6 y la conexión directa al proyecto dejó de funcionar (fallaron las migraciones y las copias del 7 y 14 de diciembre).
+34. **La copia se verifica antes de guardarla** (`scripts/verify-dump.ts`: tablas clave, catálogo no vacío, usuarios = perfiles) y se **descifra de prueba** tras cifrarla. Incluye también el esquema (`schema.sql`).
+35. **Despliegue solo desde el CI** (`vercel.json`: integración Git desactivada): la integración desplegaba a producción aunque las migraciones hubieran fallado.
+36. **CI sin duplicados**: `push` solo en `main`; el resto de ramas (Dependabot) se prueba por `pull_request`. Caché de los navegadores de Playwright.
+37. **is_admin() en un esquema privado** (no expuesto por la API), `search_path` fijo en los triggers e índices para las claves foráneas, según `supabase db advisors`.
+38. **Idioma: gana la elección más reciente** (hora guardada al elegir en el dispositivo frente a `profiles.updated_at`). Antes, recargar justo después de cambiarlo podía devolver el idioma anterior.
+39. **Resumen semanal**: se genera al abrir la app (4 s después) y se compara sin depender del orden de las claves (jsonb las reordena), para no resubirlo en cada arranque.
+40. Las capturas de diseño (`docs/screens`) solo se regeneran con `SCREENS=1` (en el CI, como artefacto).

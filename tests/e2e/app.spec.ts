@@ -207,9 +207,11 @@ test.describe("Gym Log (modo demo, iPhone 13 Pro / WebKit)", () => {
     const file = { name: "viejo.csv", mimeType: "text/csv", buffer: Buffer.from(csv) };
     for (let i = 0; i < 2; i++) {
       await page.getByTestId("import-input").setInputFiles(file);
-      await expect(page.getByText("1 entreno")).toBeVisible();
-      await expect(page.getByText("3 series", { exact: true })).toBeVisible();
-      if (i === 0) await expect(page.getByText(/1 ejercicio nuevo/)).toBeVisible();
+      // Se busca DENTRO de la hoja de vista previa: el aviso de la importación anterior también dice "1 entreno"
+      const preview = page.getByRole("dialog", { name: "Importar entrenos" });
+      await expect(preview.getByText("1 entreno", { exact: true })).toBeVisible();
+      await expect(preview.getByText("3 series", { exact: true })).toBeVisible();
+      if (i === 0) await expect(preview.getByText(/1 ejercicio nuevo/)).toBeVisible();
       await page.getByRole("button", { name: "Importar", exact: true }).click();
       await expect(page.getByRole("dialog")).toBeHidden();
     }

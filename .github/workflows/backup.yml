@@ -2,6 +2,9 @@ name: Copia de seguridad semanal
 
 # Volcado cifrado (AES-256) de la base de datos. Se guarda como artefacto privado del repositorio
 # durante 90 días. Cómo restaurar: ver README.md ("Copias de seguridad").
+#
+# Conexión por el POOLER de Supabase (IPv4): los runners de GitHub no tienen IPv6 y la conexión
+# directa al proyecto dejó de funcionar (fallaron las copias del 7 y 14 de diciembre de 2026).
 on:
   schedule:
     - cron: "30 3 * * 1"
@@ -13,32 +16,39 @@ jobs:
     timeout-minutes: 15
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Volcar datos (public + cuentas)
+      - name: Volcar esquema y datos (public + cuentas)
         run: |
           set -euo pipefail
-          test -n "$BACKUP_PASSPHRASE" || { echo "Falta el secreto BACKUP_PASSPHRASE"; exit 1; }
+          test -n "$BACKUP_PASSPHRASE" || { echo "::error::Falta el secreto BACKUP_PASSPHRASE"; exit 1; }
+          test -n "$SUPABASE_DB_URL" || { echo "::error::Falta el secreto SUPABASE_DB_URL (URL del pooler)"; exit 1; }
           mkdir -p dump
-          S="npx --yes supabase@3.4.0"
-          $S db dump --remote "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --data-only --use-copy --yes -f dump/public-data.sql
-          $S db dump --remote "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD" --data-only --use-copy --schema auth --yes -f dump/auth-data.sql
-          tar -czf backup.tar.gz dump
-      - name: Cifrar (AES-256)
+          S="npx --yes supabase@3.6.0"
+          $S db dump --remote "$SUPABASE_DB_URL" --yes -f dump/schema.sql
+          $S db dump --remote "$SUPABASE_DB_URL" --data-only --use-copy --yes -f dump/public-data.sql
+          $S db dump --remote "$SUPABASE_DB_URL" --data-only --use-copy --schema auth --yes -f dump/auth-data.sql
+      - name: Verificar el volcado (no vacío y con las tablas clave)
+        run: node scripts/verify-dump.ts dump >> "$GITHUB_STEP_SUMMARY"
+      - name: Cifrar (AES-256) y comprobar que se puede descifrar
         run: |
           set -euo pipefail
           stamp=$(date -u +%Y-%m-%d)
+          tar -czf backup.tar.gz dump
+          out="gym-log-backup-$stamp.tar.gz.gpg"
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
-              --symmetric --cipher-algo AES256 -o "gym-log-backup-$stamp.tar.gz.gpg" backup.tar.gz
-          rm -rf dump backup.tar.gz
-          ls -la
-      - uses: actions/upload-artifact@v4
+              --symmetric --cipher-algo AES256 -o "$out" backup.tar.gz
+          # Prueba de ida y vuelta: si la frase no sirviera para descifrar, la copia no valdría nada.
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" -d -o roundtrip.tar.gz "$out"
+          cmp backup.tar.gz roundtrip.tar.gz
+          echo "Cifrado y descifrado comprobados: $out ($(du -h "$out" | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
+          rm -rf dump backup.tar.gz roundtrip.tar.gz
+      - uses: actions/upload-artifact@v7
         with:
           name: gym-log-backup
           path: gym-log-backup-*.tar.gz.gpg

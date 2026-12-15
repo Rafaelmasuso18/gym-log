@@ -11,9 +11,10 @@ import { seedDemo } from "@/lib/data/demoSeed";
 import { SyncManager, type SyncState } from "@/lib/data/syncManager";
 import { supabaseRemote } from "@/lib/data/supabaseRemote";
 import { syncOnce } from "@/lib/data/sync";
+import { refreshSummaries } from "@/lib/data/summary";
 import type { ProfileRow } from "@/lib/data/types";
 import { getSupabase } from "@/lib/supabase/browser";
-import { isLocale, LOCALE_STORAGE_KEY, type Locale } from "@/i18n/config";
+import { isLocale, LOCALE_CHOSEN_AT_KEY, type Locale } from "@/i18n/config";
 import { useLocale } from "@/i18n/provider";
 import { todayStr } from "@/lib/domain/dates";
 
@@ -43,7 +44,6 @@ export function useApp(): AppCtx {
 
 const THEME_KEY = "gym-theme";
 const LAST_USER_KEY = "gym-last-user";
-export const LANG_TOUCHED_KEY = "gym-lang-touched";
 
 export function applyTheme(t: Theme) {
   const dark = t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -206,6 +206,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         (window as unknown as { __gym?: unknown }).__gym = { seed: () => seedDemo(db, userId, todayStr(), localeRef.current), db };
       }
       if (!cancelled) setBoot({ userId, db, sync: manager });
+      // Resumen semanal automático "al abrir la app" (reglas deterministas, sin IA). Se hace en un
+      // momento tranquilo para no competir con el primer pintado.
+      const uid = userId;
+      setTimeout(() => void refreshSummaries(db, uid, todayStr()).catch(() => undefined), 4000);
     })().catch((e) => console.error("boot", e));
 
     return () => {
@@ -225,22 +229,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!profile) return;
-    let touched = false;
-    try {
-      touched = sessionStorage.getItem(LANG_TOUCHED_KEY) === "1";
-    } catch {
-      /* ignorar */
-    }
-    if (touched && profile.idioma !== localeRef.current && boot) {
-      // El usuario eligió idioma en la pantalla de acceso: se guarda en su perfil.
-      void updateProfileLocal(boot.db, boot.userId, { idioma: localeRef.current });
+    if (profile.idioma !== localeRef.current && boot) {
+      // Gana la elección más reciente: la de este dispositivo (hora guardada al elegir) o la del
+      // perfil (p. ej. cambiada en otro móvil). Antes, si se recargaba justo después de elegir,
+      // el perfil aún no guardado devolvía el idioma anterior.
+      let chosenAt: string | null = null;
       try {
-        sessionStorage.removeItem(LANG_TOUCHED_KEY);
+        chosenAt = localStorage.getItem(LOCALE_CHOSEN_AT_KEY);
       } catch {
         /* ignorar */
       }
-    } else if (profile.idioma !== localeRef.current && isLocale(profile.idioma)) {
-      setLocale(profile.idioma);
+      if (chosenAt && chosenAt >= profile.updated_at) {
+        void updateProfileLocal(boot.db, boot.userId, { idioma: localeRef.current });
+      } else if (isLocale(profile.idioma)) {
+        setLocale(profile.idioma, { explicit: false });
+      }
     }
     applyTheme(profile.tema);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -275,11 +278,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setLanguage = useCallback(
     (l: Locale) => {
       setLocale(l);
-      try {
-        localStorage.setItem(LOCALE_STORAGE_KEY, l);
-      } catch {
-        /* ignorar */
-      }
       if (boot) void updateProfileLocal(boot.db, boot.userId, { idioma: l });
     },
     [boot, setLocale],

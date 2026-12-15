@@ -21,6 +21,9 @@ async function seeded(page: Page, theme: "light" | "dark") {
   await expect(page.getByRole("heading", { name: "Hoy", level: 1 })).toBeVisible();
 }
 
+// Solo cuando se piden (SCREENS=1, p. ej. en CI): regenerar las PNG en cada ejecución local ensuciaba git.
+test.skip(!process.env.SCREENS, "capturas de diseño: ejecuta con SCREENS=1");
+
 for (const theme of ["light", "dark"] as const) {
   test(`capturas ${theme}`, async ({ page }) => {
     await seeded(page, theme);

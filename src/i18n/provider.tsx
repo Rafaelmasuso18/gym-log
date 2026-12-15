@@ -4,14 +4,15 @@ import { NextIntlClientProvider } from "next-intl";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import es from "@/messages/es.json";
 import en from "@/messages/en.json";
-import { LOCALE_COOKIE, LOCALE_STORAGE_KEY, intlTag, isLocale, type Locale } from "./config";
+import { LOCALE_CHOSEN_AT_KEY, LOCALE_COOKIE, LOCALE_STORAGE_KEY, intlTag, isLocale, type Locale } from "./config";
 
 const MESSAGES = { es, en } as const;
 
 interface LocaleCtx {
   locale: Locale;
   tag: string;
-  setLocale: (l: Locale) => void;
+  /** `explicit` (por defecto): lo eligió el usuario; se guarda la hora para que gane al perfil. */
+  setLocale: (l: Locale, opts?: { explicit?: boolean }) => void;
 }
 
 const Ctx = createContext<LocaleCtx | null>(null);
@@ -50,9 +51,16 @@ export function I18nProvider({ initialLocale, children }: { initialLocale: Local
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const setLocale = useCallback((l: Locale) => {
+  const setLocale = useCallback((l: Locale, opts?: { explicit?: boolean }) => {
     setLocaleState(l);
     persist(l);
+    if (opts?.explicit !== false) {
+      try {
+        localStorage.setItem(LOCALE_CHOSEN_AT_KEY, new Date().toISOString());
+      } catch {
+        /* modo privado */
+      }
+    }
   }, []);
 
   const value = useMemo(() => ({ locale, tag: intlTag(locale), setLocale }), [locale, setLocale]);

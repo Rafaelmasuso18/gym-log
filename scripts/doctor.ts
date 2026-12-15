@@ -53,9 +53,11 @@ if (SERVICE && ANON && SERVICE === ANON) bad("La service_role es igual que la cl
 if (URL_ && ANON) {
   section("Supabase: conectividad");
   const health = await http(`${URL_}/auth/v1/health`, { headers: { apikey: ANON } });
-  health?.ok ? ok("Auth responde") : bad("Auth no responde", "¿El proyecto está pausado? Reanúdalo en supabase.com/dashboard");
+  if (health?.ok) ok("Auth responde");
+  else bad("Auth no responde", "¿El proyecto está pausado? Reanúdalo en supabase.com/dashboard");
   const rpc = await http(`${URL_}/rest/v1/rpc/keepalive`, { method: "POST", headers: { apikey: ANON, Authorization: `Bearer ${ANON}`, "Content-Type": "application/json" }, body: "{}" });
-  rpc?.ok ? ok("API REST y función keepalive() responden (migraciones aplicadas)") : bad("keepalive() no responde", "Aplica las migraciones: supabase db push");
+  if (rpc?.ok) ok("API REST y función keepalive() responden (migraciones aplicadas)");
+  else bad("keepalive() no responde", "Aplica las migraciones: supabase db push");
 
   section("Base de datos y RLS");
   const anonSessions = await http(`${URL_}/rest/v1/sessions?select=id&limit=1`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } });
@@ -68,19 +70,24 @@ if (URL_ && ANON) {
     const admin = createClient(URL_, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
     for (const t of ["profiles", "invites", "exercises", "routines", "routine_days", "routine_day_exercises", "sessions", "sets", "body_weights", "weekly_summaries"]) {
       const { error } = await admin.from(t).select("*", { head: true, count: "exact" }).limit(1);
-      error ? bad(`Falta la tabla ${t}: ${error.message}`) : ok(`Tabla ${t}`);
+      if (error) bad(`Falta la tabla ${t}: ${error.message}`);
+      else ok(`Tabla ${t}`);
     }
     const { count } = await admin.from("exercises").select("*", { head: true, count: "exact" }).is("owner_id", null);
     const expected = globalExercises().length;
-    count === expected ? ok(`Catálogo global: ${count} ejercicios`) : warn(`Catálogo global: ${count ?? 0} en la base, ${expected} en el código`, "Ejecuta npm run gen:exercises y aplica la migración");
+    if (count === expected) ok(`Catálogo global: ${count} ejercicios`);
+    else warn(`Catálogo global: ${count ?? 0} en la base, ${expected} en el código`, "Ejecuta npm run gen:exercises y aplica la migración");
     const { data: bucket, error: be } = await admin.storage.getBucket("avatars");
     if (be || !bucket) bad("Falta el bucket 'avatars'", "Migración 20261124000005_storage.sql");
     else {
-      bucket.public ? bad("El bucket 'avatars' es PÚBLICO") : ok("Bucket 'avatars' privado");
-      bucket.file_size_limit === 512000 ? ok("Límite de 500 KB en el bucket") : warn(`Límite del bucket: ${bucket.file_size_limit ?? "sin límite"}`);
+      if (bucket.public) bad("El bucket 'avatars' es PÚBLICO");
+      else ok("Bucket 'avatars' privado");
+      if (bucket.file_size_limit === 512000) ok("Límite de 500 KB en el bucket");
+      else warn(`Límite del bucket: ${bucket.file_size_limit ?? "sin límite"}`);
     }
     const { data: admins } = await admin.from("profiles").select("id").eq("rol", "admin");
-    admins?.length ? ok(`${admins.length} administrador(es)`) : warn("Aún no hay administrador", "Ejecuta: npm run create-admin");
+    if (admins?.length) ok(`${admins.length} administrador(es)`);
+    else warn("Aún no hay administrador", "Ejecuta: npm run create-admin");
 
     if (deep) {
       section("RLS en vivo (dos usuarios temporales)");
@@ -102,17 +109,23 @@ if (URL_ && ANON) {
         created.push(b.id);
         const sid = crypto.randomUUID();
         const ins = await a.client.from("sessions").insert({ id: sid, user_id: a.id, fecha: "2026-01-01", nombre_dia_copia: "doctor" });
-        ins.error ? bad(`A no puede crear su sesión: ${ins.error.message}`) : ok("A crea su sesión");
+        if (ins.error) bad(`A no puede crear su sesión: ${ins.error.message}`);
+        else ok("A crea su sesión");
         const seen = await b.client.from("sessions").select("id").eq("id", sid);
-        seen.data?.length === 0 ? ok("B NO ve la sesión de A") : bad("¡B ve la sesión de A!");
+        if (seen.data?.length === 0) ok("B NO ve la sesión de A");
+        else bad("¡B ve la sesión de A!");
         const hack = await b.client.from("sessions").update({ notas: "hack" }).eq("id", sid).select();
-        hack.data?.length === 0 ? ok("B NO puede modificar la sesión de A") : bad("¡B modificó la sesión de A!");
+        if (hack.data?.length === 0) ok("B NO puede modificar la sesión de A");
+        else bad("¡B modificó la sesión de A!");
         const del = await a.client.from("sessions").delete().eq("id", sid);
-        del.error ? ok("Nadie puede borrar de verdad una sesión (solo borrado lógico)") : bad("Se pudo borrar una sesión de forma física");
+        if (del.error) ok("Nadie puede borrar de verdad una sesión (solo borrado lógico)");
+        else bad("Se pudo borrar una sesión de forma física");
         const inv = await a.client.from("invites").select("codigo");
-        (inv.data?.length ?? 0) === 0 ? ok("Un usuario normal no ve invitaciones") : bad("Un usuario normal ve invitaciones");
+        if ((inv.data?.length ?? 0) === 0) ok("Un usuario normal no ve invitaciones");
+        else bad("Un usuario normal ve invitaciones");
         const role = await a.client.from("profiles").update({ rol: "admin" }).eq("id", a.id);
-        role.error ? ok("Un usuario no puede darse rol de administrador") : bad("¡Un usuario pudo cambiar su rol!");
+        if (role.error) ok("Un usuario no puede darse rol de administrador");
+        else bad("¡Un usuario pudo cambiar su rol!");
       } catch (e) {
         bad(`Prueba en vivo fallida: ${(e as Error).message}`);
       } finally {
@@ -132,7 +145,8 @@ else {
   if (h?.ok) {
     const j = (await h.json()) as { build?: string; supabase?: boolean };
     ok(`App en línea (build ${String(j.build).slice(0, 7)})`);
-    j.supabase ? ok("La app tiene Supabase configurado") : bad("La app desplegada no tiene NEXT_PUBLIC_SUPABASE_URL", "Añade las variables en Vercel y vuelve a desplegar");
+    if (j.supabase) ok("La app tiene Supabase configurado");
+    else bad("La app desplegada no tiene NEXT_PUBLIC_SUPABASE_URL", "Añade las variables en Vercel y vuelve a desplegar");
     for (const [hn, re] of [
       ["content-security-policy", /default-src 'self'/],
       ["strict-transport-security", /max-age=/],
@@ -140,14 +154,18 @@ else {
       ["x-frame-options", /DENY/],
       ["referrer-policy", /./],
     ] as const) {
-      re.test(h.headers.get(hn) ?? "") ? ok(`Cabecera ${hn}`) : bad(`Falta la cabecera ${hn}`);
+      if (re.test(h.headers.get(hn) ?? "")) ok(`Cabecera ${hn}`);
+      else bad(`Falta la cabecera ${hn}`);
     }
     const m = await http(`${APP}/manifest.webmanifest`);
-    m?.ok ? ok("Manifest de la PWA") : bad("No se encuentra el manifest");
+    if (m?.ok) ok("Manifest de la PWA");
+    else bad("No se encuentra el manifest");
     const sw = await http(`${APP}/sw.js`);
-    sw?.ok ? ok("Service worker") : bad("No se encuentra sw.js");
+    if (sw?.ok) ok("Service worker");
+    else bad("No se encuentra sw.js");
     const prot = await fetch(`${APP}/today`, { redirect: "manual" }).catch(() => null);
-    prot && [301, 302, 303, 307, 308].includes(prot.status) ? ok("Las rutas protegidas redirigen a /login sin sesión") : warn(`/today sin sesión devuelve ${prot?.status}`);
+    if (prot && [301, 302, 303, 307, 308].includes(prot.status)) ok("Las rutas protegidas redirigen a /login sin sesión");
+    else warn(`/today sin sesión devuelve ${prot?.status}`);
   } else bad(`No se pudo contactar con ${APP}/api/health`);
 }
 
