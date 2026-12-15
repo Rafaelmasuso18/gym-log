@@ -334,4 +334,51 @@ test.describe("Gym Log (modo demo, iPhone 13 Pro / WebKit)", () => {
     await page.goto("/today");
     await expect(page.getByRole("group", { name: "Press inclinado" }).getByLabel("Peso (kg) serie 1", { exact: true })).toHaveValue("62,5");
   });
+
+  test("amigos (de ejemplo): actividad propia, ánimo, solicitud, ranking y rutina recibida", async ({ page }) => {
+    await startFresh(page);
+    await logSet(page, "Press inclinado", 1, "60", "8");
+    await page.waitForTimeout(500);
+
+    await page.getByRole("link", { name: "Amigos" }).click();
+    await expect(page).toHaveURL(/\/friends/);
+    await expect(page.getByTestId("friend-code")).toHaveText("DEMO2 026GL");
+
+    // Actividad: mi entreno de hoy y el de Laura (con pesos); Marcos no comparte pesos
+    const feed = page.getByTestId("feed");
+    await expect(feed.getByText("Tú").first()).toBeVisible();
+    await expect(feed.getByText("Laura").first()).toBeVisible();
+    const cheer = feed.getByRole("listitem").filter({ hasText: "Laura" }).first().getByRole("button", { name: "Dar ánimo" });
+    await expect(cheer).toHaveAttribute("aria-pressed", "false");
+    await cheer.click();
+    await expect(cheer).toHaveAttribute("aria-pressed", "true");
+
+    // Rutina recibida → se guarda sin cambiar la activa
+    await page.getByRole("button", { name: "Guardar rutina" }).click();
+    await expect(page.getByText(/Rutina «Pierna de Laura» guardada/)).toBeVisible();
+
+    // Ranking
+    await page.getByRole("radio", { name: "Ranking" }).click();
+    await expect(page.getByTestId("ranking").getByText("Laura")).toBeVisible();
+    await expect(page.getByTestId("ranking").getByText("Tú")).toBeVisible();
+
+    // Solicitud entrante
+    await page.getByRole("radio", { name: /^Amigos/ }).click();
+    await page.getByRole("button", { name: "Aceptar" }).click();
+    await expect(page.getByText("Ahora eres amigo de Sergio")).toBeVisible();
+    await expect(page.getByText("3 amigos")).toBeVisible();
+
+    // Añadir por código (el teclado no se cierra al escribir)
+    await page.getByRole("button", { name: "Añadir amigo" }).first().click();
+    const input = page.getByTestId("friend-code-input");
+    await input.pressSequentially("abcde12345");
+    await expect(input).toBeFocused();
+    await page.getByRole("button", { name: "Enviar solicitud" }).click();
+    await expect(page.getByText("Solicitud enviada")).toBeVisible();
+    await expect(page.getByText("Solicitudes enviadas")).toBeVisible();
+
+    // La rutina recibida está en la lista de rutinas, y la activa sigue siendo la de antes
+    await page.goto("/routine");
+    await expect(page.getByText("Pierna de Laura")).toHaveCount(0);
+  });
 });

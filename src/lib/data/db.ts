@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import type {
+  ActivityRow,
   BlobRow,
   BodyWeightRow,
   ExerciseRow,
@@ -28,6 +29,7 @@ export class GymDB extends Dexie {
   body_weights!: EntityTable<BodyWeightRow, "id">;
   weekly_summaries!: EntityTable<WeeklySummaryRow, "id">;
   goals!: EntityTable<GoalRow, "id">;
+  activity!: EntityTable<ActivityRow, "id">;
   profile!: EntityTable<ProfileRow, "id">;
   meta!: EntityTable<MetaRow, "key">;
   blobs!: EntityTable<BlobRow, "key">;
@@ -49,6 +51,8 @@ export class GymDB extends Dexie {
     });
     // v2: objetivos
     this.version(2).stores({ goals: "id, exercise_id, _dirty" });
+    // v3: resumen de entrenos para los amigos
+    this.version(3).stores({ activity: "id, fecha, _dirty" });
   }
 }
 

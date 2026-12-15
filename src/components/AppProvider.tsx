@@ -8,13 +8,14 @@ import { IS_DEMO } from "@/lib/env";
 import { closeAndDelete, getMeta, openDb, setMeta, type GymDB } from "@/lib/data/db";
 import { ensureCatalog, getActiveRoutine, updateProfileLocal } from "@/lib/data/repo";
 import { seedDemo } from "@/lib/data/demoSeed";
+import { reconcileActivity } from "@/lib/data/activity";
 import { SyncManager, type SyncState } from "@/lib/data/syncManager";
 import { supabaseRemote } from "@/lib/data/supabaseRemote";
 import { syncOnce } from "@/lib/data/sync";
 import { refreshSummaries } from "@/lib/data/summary";
 import type { ProfileRow } from "@/lib/data/types";
 import { getSupabase } from "@/lib/supabase/browser";
-import { isLocale, LOCALE_CHOSEN_AT_KEY, type Locale } from "@/i18n/config";
+import { intlTag, isLocale, LOCALE_CHOSEN_AT_KEY, type Locale } from "@/i18n/config";
 import { useLocale } from "@/i18n/provider";
 import { todayStr } from "@/lib/domain/dates";
 
@@ -176,9 +177,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
             updated_at: new Date().toISOString(), _dirty: 0,
           });
         }
-        manager = new SyncManager(db, remote, userId, async () => {
-          await sb.auth.refreshSession().catch(() => undefined);
-        });
+        manager = new SyncManager(
+          db,
+          remote,
+          userId,
+          async () => {
+            await sb.auth.refreshSession().catch(() => undefined);
+          },
+          // Antes de subir: resumen de los entrenos para los amigos (solo escribe lo que cambió).
+          () => reconcileActivity(db, userId, todayStr(), localeRef.current, intlTag(localeRef.current)).then(() => undefined),
+        );
         manager.start();
         sb.auth.onAuthStateChange((event) => {
           if (event === "SIGNED_OUT") {

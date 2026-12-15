@@ -34,7 +34,11 @@ export class SyncManager {
     private remote: Remote,
     private userId: string,
     private refreshSession?: () => Promise<void>,
+    /** Se ejecuta antes de sincronizar si cambiaron sesiones o series (p. ej. regenerar `activity`). */
+    private beforeSync?: () => Promise<void>,
   ) {}
+
+  private derivedStale = true;
 
   getState = (): SyncState => this.state;
 
@@ -53,7 +57,11 @@ export class SyncManager {
     const schedule = () => this.schedule();
     for (const t of SYNC_TABLES) {
       const table = this.db.table(t);
-      const onChange = () => schedule();
+      const marks = t === "sessions" || t === "sets";
+      const onChange = () => {
+        if (marks) this.derivedStale = true;
+        schedule();
+      };
       table.hook("creating", onChange);
       table.hook("updating", onChange);
       this.offHooks.push(() => {
@@ -127,6 +135,12 @@ export class SyncManager {
     this.running = true;
     this.set({ status: "syncing" });
     try {
+      if (this.beforeSync && this.derivedStale) {
+        this.derivedStale = false;
+        await this.beforeSync().catch(() => {
+          this.derivedStale = true;
+        });
+      }
       let res = await syncOnce(this.db, this.remote, this.userId);
       if (res.error && isAuthError(res.error) && this.refreshSession) {
         await this.refreshSession();

@@ -115,6 +115,28 @@ export interface GoalRow extends SyncFields {
   conseguido_en: string | null;
 }
 
+/** Resumen de un entreno para los amigos (id = id de la sesión). Lo genera la app; ver data/activity.ts */
+export interface ActivityDetail {
+  /** nombre del ejercicio */
+  n: string;
+  /** mejor serie, ya formateada ("100 × 5", "60 s") */
+  s: string;
+  /** nº de series */
+  c: number;
+}
+
+export interface ActivityRow extends SyncFields {
+  id: string;
+  user_id: string;
+  fecha: string;
+  titulo: string | null;
+  duracion_min: number | null;
+  series: number;
+  volumen: number;
+  records: number;
+  detalle: ActivityDetail[] | null;
+}
+
 export interface ProfileRow {
   id: string;
   email: string | null;
@@ -126,6 +148,11 @@ export interface ProfileRow {
   consentimiento_en: string | null;
   creado_en: string;
   updated_at: string;
+  /** Amistades (llegan del servidor; ausentes en perfiles antiguos o en modo demo) */
+  codigo_amigo?: string;
+  compartir_actividad?: boolean;
+  compartir_pesos?: boolean;
+  compartir_ranking?: boolean;
   _dirty: 0 | 1;
 }
 
@@ -152,6 +179,7 @@ export const SYNC_TABLES = [
   "body_weights",
   "weekly_summaries",
   "goals",
+  "activity",
 ] as const;
 
 export type SyncTable = (typeof SYNC_TABLES)[number];

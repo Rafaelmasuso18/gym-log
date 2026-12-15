@@ -9,7 +9,9 @@ import { AvatarButton, AvatarEditor } from "@/components/avatar";
 import { ImportSheet } from "@/components/ImportSheet";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Page, PageHeader } from "@/components/Shell";
-import { Button, Card, Input, Segmented, Sheet, Toggle, cx } from "@/components/ui";
+import { Button, Card, Input, Segmented, Sheet, Toggle, cx, useToast } from "@/components/ui";
+import { supabaseSocial, type Privacy } from "@/lib/social";
+import { getSupabase } from "@/lib/supabase/browser";
 import { getMeta, setMeta } from "@/lib/data/db";
 import { updateProfileLocal } from "@/lib/data/repo";
 import { BUILD_ID } from "@/lib/env";
@@ -37,6 +39,37 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
       </div>
       {children}
     </div>
+  );
+}
+
+/** Qué ven los amigos. Se guarda directamente en el servidor (necesita conexión). */
+function PrivacySection() {
+  const t = useTranslations("settings");
+  const { db, userId, profile, offline } = useApp();
+  const toast = useToast();
+  async function set(key: keyof Privacy, value: boolean) {
+    const prev = profile?.[key];
+    await db.profile.update(userId, { [key]: value });
+    try {
+      await supabaseSocial(getSupabase(), userId).setPrivacy({ [key]: value });
+    } catch {
+      await db.profile.update(userId, { [key]: prev });
+      toast(t("privacyError"));
+    }
+  }
+  return (
+    <Section title={t("privacy")} id="privacy">
+      <Row label={t("shareActivity")} hint={t("shareActivityHint")}>
+        <Toggle checked={profile?.compartir_actividad ?? true} onChange={(v) => set("compartir_actividad", v)} label={t("shareActivity")} />
+      </Row>
+      <Row label={t("shareWeights")} hint={t("shareWeightsHint")}>
+        <Toggle checked={profile?.compartir_pesos ?? false} onChange={(v) => set("compartir_pesos", v)} label={t("shareWeights")} />
+      </Row>
+      <Row label={t("shareRanking")} hint={t("shareRankingHint")}>
+        <Toggle checked={profile?.compartir_ranking ?? true} onChange={(v) => set("compartir_ranking", v)} label={t("shareRanking")} />
+      </Row>
+      {offline && <p className="text-sm text-muted">{t("privacyOffline")}</p>}
+    </Section>
   );
 }
 
@@ -169,6 +202,8 @@ export default function SettingsPage() {
             </div>
           </div>
         </Section>
+
+        {!demo && <PrivacySection />}
 
         {!demo && (
           <Section title={t("sync")}>

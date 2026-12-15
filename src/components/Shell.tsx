@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Dumbbell, ListChecks, TrendingUp, UserRound, WifiOff, CloudUpload, TriangleAlert } from "lucide-react";
+import { CalendarDays, Dumbbell, ListChecks, TrendingUp, UserRound, Users, WifiOff, CloudUpload, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -14,6 +14,7 @@ const TABS = [
   { href: "/routine", key: "routine", Icon: ListChecks },
   { href: "/history", key: "history", Icon: CalendarDays },
   { href: "/progress", key: "progress", Icon: TrendingUp },
+  { href: "/friends", key: "friends", Icon: Users },
   { href: "/settings", key: "settings", Icon: UserRound },
 ] as const;
 
@@ -26,7 +27,7 @@ export function TabBar() {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-surface/95 backdrop-blur-xl"
       style={{ paddingBottom: "var(--sab)", paddingLeft: "var(--sal)", paddingRight: "var(--sar)" }}
     >
-      <ul className="mx-auto grid max-w-xl grid-cols-5">
+      <ul className="mx-auto grid max-w-xl grid-cols-6">
         {TABS.map(({ href, key, Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`) || (key === "settings" && pathname.startsWith("/admin"));
           return (
@@ -34,9 +35,9 @@ export function TabBar() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={cx("flex h-[4.25rem] flex-col items-center justify-center gap-1 text-[0.7rem] font-semibold transition-colors", active ? "text-accent-ink" : "text-muted")}
+                className={cx("flex h-[4.25rem] flex-col items-center justify-center gap-1 text-[0.66rem] font-semibold tracking-tight transition-colors", active ? "text-accent-ink" : "text-muted")}
               >
-                <span className={cx("flex h-8 w-14 items-center justify-center rounded-full transition-all", active && "bg-accent-soft")}>
+                <span className={cx("flex h-8 w-12 items-center justify-center rounded-full transition-all", active && "bg-accent-soft")}>
                   <Icon size={22} strokeWidth={active ? 2.5 : 2} />
                 </span>
                 {t(key)}

@@ -8,7 +8,7 @@ const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
 const STATIC = `gym-static-${VERSION}`;
 const PAGES = `gym-pages-${VERSION}`;
 const KEEP = [STATIC, PAGES, "gym-assets"];
-const ROUTES = ["/today", "/routine", "/history", "/progress", "/settings"];
+const ROUTES = ["/today", "/routine", "/history", "/progress", "/friends", "/settings"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
