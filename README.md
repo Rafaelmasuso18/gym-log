@@ -52,7 +52,14 @@ Nunca se guarda ningún secreto en el repositorio (`.env*` está en `.gitignore`
    node scripts/verify-dump.ts dump   # filas por tabla
    ```
 2. Crea un proyecto Supabase nuevo y aplica el esquema: `npx supabase link --project-ref <NUEVO>` + `npx supabase db push` (las migraciones del repo; `dump/schema.sql` sirve de referencia del esquema exacto de esa fecha).
-3. Restaura los datos (primero las cuentas): `psql "<cadena de conexión>" -f dump/auth-data.sql` y después `-f dump/public-data.sql`.
+3. Restaura los datos con `psql "<cadena de conexión del pooler>"`, en este orden y en una sola sesión:
+   ```sql
+   set session_replication_role = replica;            -- sin triggers (el alta exige invitación)
+   delete from public.exercises where owner_id is null; -- el volcado ya trae el catálogo global
+   \i dump/auth-data.sql
+   \i dump/public-data.sql
+   ```
+   Antes puedes ensayarlo sin tocar nada: `node scripts/restore-test.ts dump` carga la copia en un Postgres en memoria con las migraciones y comprueba filas y relaciones (el CI lo hace con cada copia).
 4. Actualiza las variables en Vercel y los secretos de GitHub. Las fotos de perfil (opcionales) no van en el volcado: cada usuario puede volver a subirla.
 5. Verifica con `npm run doctor -- --deep`.
 
