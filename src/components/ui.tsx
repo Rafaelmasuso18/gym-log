@@ -214,12 +214,18 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   const t = useTranslations("common");
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // onClose suele ser una función nueva en cada render: si el efecto dependiera de ella, se repetiría al
+  // escribir y devolvería el foco al primer botón (en el iPhone, el teclado se cerraba a cada tecla).
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
 
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") closeRef.current();
     };
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
@@ -230,7 +236,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       document.body.style.overflow = "";
       prev?.focus?.({ preventScroll: true });
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return (

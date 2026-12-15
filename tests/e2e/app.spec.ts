@@ -305,7 +305,12 @@ test.describe("Gym Log (modo demo, iPhone 13 Pro / WebKit)", () => {
     await page.getByRole("button", { name: /Elegir ejercicio/ }).click();
     await page.getByLabel("Buscar ejercicio…").fill("Press inclinado");
     await page.getByRole("button", { name: /^Press inclinado/ }).first().click();
-    await page.getByLabel("Objetivo (kg)").fill("60");
+    // Regresión: al escribir tecla a tecla el foco no debe saltar (en el iPhone se cerraba el teclado)
+    const target = page.getByLabel("Objetivo (kg)");
+    await target.click();
+    await target.pressSequentially("60");
+    await expect(target).toBeFocused();
+    await expect(target).toHaveValue("60");
     await page.getByRole("button", { name: "Guardar objetivo" }).click();
     await expect(page.getByText(/Conseguido el/)).toBeVisible();
 
