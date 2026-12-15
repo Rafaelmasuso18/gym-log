@@ -9,17 +9,19 @@ import { AvatarButton, AvatarEditor } from "@/components/avatar";
 import { ImportSheet } from "@/components/ImportSheet";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Page, PageHeader } from "@/components/Shell";
-import { Button, Card, Input, Segmented, Sheet, Toggle } from "@/components/ui";
+import { Button, Card, Input, Segmented, Sheet, Toggle, cx } from "@/components/ui";
 import { getMeta, setMeta } from "@/lib/data/db";
 import { updateProfileLocal } from "@/lib/data/repo";
 import { BUILD_ID } from "@/lib/env";
 import { bodyWeightCsv, fullExport, saveFile, workoutsCsv } from "@/lib/export";
 import { useLive } from "@/lib/hooks";
 import { useLocale } from "@/i18n/provider";
+import { formatWeight } from "@/lib/domain/numbers";
+import { ALL_PLATES, BAR_OPTIONS, DEFAULT_PLATES, type PlateConfig } from "@/lib/domain/plates";
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
   return (
-    <section className="mt-6">
+    <section className="mt-6 scroll-mt-24" id={id}>
       <h2 className="mb-2 px-1 text-sm font-bold uppercase tracking-wide text-muted">{title}</h2>
       <Card className="space-y-4">{children}</Card>
     </section>
@@ -42,7 +44,7 @@ export default function SettingsPage() {
   const t = useTranslations("settings");
   const { db, userId, profile, setLanguage, setTheme, signOut, wipeLocalAndSignOut, demo, sync, offline } = useApp();
   const { today } = useApp();
-  const { locale } = useLocale();
+  const { locale, tag } = useLocale();
   const syncState = useSyncState();
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -53,6 +55,8 @@ export default function SettingsPage() {
 
   const rest = useLive(async () => (await getMeta<number>(db, "restSeconds")) ?? 90, []) ?? 90;
   const wake = useLive(async () => (await getMeta<boolean>(db, "wakeLock")) ?? true, []) ?? true;
+  const trackRir = useLive(async () => (await getMeta<boolean>(db, "trackRir")) ?? false, []) ?? false;
+  const plates = useLive(async () => (await getMeta<PlateConfig>(db, "plates")) ?? DEFAULT_PLATES, []) ?? DEFAULT_PLATES;
 
   async function exportAll() {
     let avatar: { mime: string; base64: string } | null = null;
@@ -129,6 +133,41 @@ export default function SettingsPage() {
           <Row label={t("keepAwake")} hint={t("keepAwakeHint")}>
             <Toggle checked={wake} onChange={(v) => setMeta(db, "wakeLock", v)} label={t("keepAwake")} />
           </Row>
+          <Row label={t("trackRir")} hint={t("trackRirHint")}>
+            <Toggle checked={trackRir} onChange={(v) => setMeta(db, "trackRir", v)} label={t("trackRir")} />
+          </Row>
+        </Section>
+
+        <Section title={t("plates")} id="plates">
+          <p className="text-sm text-muted">{t("platesHelp")}</p>
+          <div>
+            <p className="mb-2 font-semibold">{t("barWeight")}</p>
+            <Segmented<string>
+              label={t("barWeight")}
+              value={String(plates.bar)}
+              onChange={(v) => setMeta(db, "plates", { ...plates, bar: Number(v) })}
+              options={BAR_OPTIONS.map((b) => ({ value: String(b), label: b === 0 ? t("noBar") : `${formatWeight(b, tag)} kg` }))}
+            />
+          </div>
+          <div>
+            <p className="mb-2 font-semibold">{t("availablePlates")}</p>
+            <div className="flex flex-wrap gap-2">
+              {ALL_PLATES.map((p) => {
+                const on = plates.plates.includes(p);
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setMeta(db, "plates", { ...plates, plates: on ? plates.plates.filter((x) => x !== p) : [...plates.plates, p].sort((a, b) => b - a) })}
+                    className={cx("min-h-10 min-w-14 rounded-full px-3 text-sm font-bold tabular-nums", on ? "bg-accent text-white" : "bg-surface-2 text-muted")}
+                  >
+                    {formatWeight(p, tag)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </Section>
 
         {!demo && (

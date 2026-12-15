@@ -57,7 +57,7 @@ export function WeeklySummaryView() {
             <p className="mt-1 text-lg font-extrabold leading-snug">{t(`assessment.level.${data.valoracion.nivel}`)}</p>
             <ul className="mt-2 space-y-1.5 text-[0.95rem] text-fg/90">
               {data.valoracion.notas.map((n) => (
-                <li key={n} className="flex gap-2">
+                <li key={n} className={cx("flex gap-2", n === "deload" && "-mx-1 rounded-xl bg-warn-soft px-1 py-1 font-semibold text-warn-ink")}>
                   <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-accent-line" />
                   <span>
                     {t(`assessment.note.${n}`, {
@@ -124,9 +124,7 @@ export function WeeklySummaryView() {
                 {data.records.map((r, i) => (
                   <li key={i} className="flex items-center justify-between gap-3 py-2">
                     <span className="font-semibold">{r.nombre}</span>
-                    <Chip tone="warn">
-                      {formatWeight(r.peso, tag)} × {r.reps}
-                    </Chip>
+                    <Chip tone="warn">{r.kind === "segundos" ? `${r.value} s` : `${formatWeight(r.peso, tag)} × ${r.reps}`}</Chip>
                   </li>
                 ))}
               </ul>

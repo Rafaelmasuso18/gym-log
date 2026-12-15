@@ -1,7 +1,23 @@
 {
-  "common": { "loading": "Cargando…", "close": "Cerrar", "cancel": "Cancelar" },
-  "nav": { "main": "Navegación principal", "today": "Hoy", "routine": "Rutina", "history": "Historial", "progress": "Progreso", "settings": "Ajustes" },
-  "sync": { "offline": "Sin conexión", "pending": "{count, plural, one {# cambio pendiente} other {# cambios pendientes}}", "error": "Error al sincronizar", "syncing": "Sincronizando" },
+  "common": {
+    "loading": "Cargando…",
+    "close": "Cerrar",
+    "cancel": "Cancelar"
+  },
+  "nav": {
+    "main": "Navegación principal",
+    "today": "Hoy",
+    "routine": "Rutina",
+    "history": "Historial",
+    "progress": "Progreso",
+    "settings": "Ajustes"
+  },
+  "sync": {
+    "offline": "Sin conexión",
+    "pending": "{count, plural, one {# cambio pendiente} other {# cambios pendientes}}",
+    "error": "Error al sincronizar",
+    "syncing": "Sincronizando"
+  },
   "auth": {
     "loginTitle": "Bienvenido de nuevo",
     "loginSubtitle": "Entra para ver tu progreso",
@@ -93,7 +109,17 @@
     "finish": "Terminar entreno",
     "finishTitle": "¡Buen trabajo!",
     "finishConfirm": "Guardar y terminar",
-    "exercises": "Ejercicios"
+    "exercises": "Ejercicios",
+    "seconds": "Segundos serie",
+    "stopwatch": "Cronómetro",
+    "stop": "Parar",
+    "rir": "RIR",
+    "rirLabel": "Repeticiones en reserva de la serie {n}",
+    "plates": "Discos",
+    "superset": "Superserie {letter}",
+    "supersetHint": "alterna los ejercicios",
+    "nextInSuperset": "Superserie: ahora {name}",
+    "goalDone": "Objetivo cumplido: {name}"
   },
   "routine": {
     "title": "Rutina",
@@ -133,7 +159,33 @@
     "save": "Guardar",
     "dayName": "Nombre del día",
     "dayNamePlaceholder": "Ej.: Lunes · Pecho y tríceps",
-    "color": "Color"
+    "color": "Color",
+    "activeRoutine": "Rutina activa",
+    "myRoutines": "Mis rutinas",
+    "supersetN": "Superserie {letter}",
+    "targetSeconds": "Segundos objetivo",
+    "rest": "Descanso",
+    "restDefault": "Por defecto",
+    "equipment": "Material",
+    "equipmentDefault": "Del ejercicio ({name})",
+    "superset": "Superserie",
+    "supersetNone": "No",
+    "supersetHelp": "Los ejercicios con la misma letra se hacen alternados; el descanso empieza al terminar el último.",
+    "routinesHelp": "Solo una está activa: es la que usa Hoy. Cambiar de rutina no toca tus entrenos pasados.",
+    "routineActivated": "Rutina activa: {name}",
+    "active": "Activa",
+    "renameRoutine": "Renombrar rutina",
+    "duplicateRoutine": "Duplicar rutina",
+    "routineDuplicated": "Rutina duplicada",
+    "deleteRoutine": "Borrar rutina",
+    "newRoutine": "Nueva rutina",
+    "routineName": "Nombre de la rutina",
+    "routineNamePlaceholder": "Ej.: Volumen invierno",
+    "newRoutineHelp": "La nueva rutina pasará a ser la activa.",
+    "routineCreated": "Rutina creada",
+    "deleteRoutineTitle": "¿Borrar esta rutina?",
+    "deleteRoutineBody": "«{name}» desaparecerá de tus rutinas. Los entrenos que ya registraste se conservan.",
+    "routineDeleted": "Rutina borrada"
   },
   "picker": {
     "title": "Elegir ejercicio",
@@ -147,7 +199,9 @@
     "all": "Todos",
     "custom": "Propio",
     "createNamed": "Crear «{name}»",
-    "createNew": "Crear ejercicio propio"
+    "createNew": "Crear ejercicio propio",
+    "equipment": "Material",
+    "timed": "Se mide por tiempo (segundos)"
   },
   "groups": {
     "chest": "Pecho",
@@ -192,7 +246,7 @@
   "progress": {
     "title": "Progreso",
     "tabExercises": "Ejercicios",
-    "tabBody": "Peso corporal",
+    "tabBody": "Peso",
     "tabWeek": "Semana",
     "emptyTitle": "Aún no hay datos",
     "emptyBody": "Registra algunos entrenos y aquí verás tus gráficas y récords.",
@@ -220,7 +274,11 @@
     "recordE1rm": "1RM est.",
     "recentSessions": "Últimas sesiones",
     "chooseExercise": "Elegir ejercicio",
-    "search": "Buscar…"
+    "search": "Buscar…",
+    "tabGoals": "Objetivos",
+    "maxTime": "Tiempo máx. (s)",
+    "prTime": "Mejor tiempo",
+    "recordTime": "Tiempo"
   },
   "body": {
     "editFor": "Corregir peso de",
@@ -245,7 +303,8 @@
     "history": "Registros",
     "delete": "Borrar registro",
     "deleted": "Registro borrado",
-    "undo": "Deshacer"
+    "undo": "Deshacer",
+    "goalDone": "¡Objetivo de peso conseguido!"
   },
   "summary": {
     "prevWeek": "Semana anterior",
@@ -273,7 +332,8 @@
         "weightUp": "Tu peso medio subió {delta} kg.",
         "weightStable": "Tu peso medio se mantuvo estable.",
         "missedDays": "Hiciste {done} de {planned} entrenos planificados.",
-        "allDone": "Completaste los {planned} entrenos planificados."
+        "allDone": "Completaste los {planned} entrenos planificados.",
+        "deload": "Varios ejercicios llevan semanas sin mejorar a la vez: puede ser fatiga. Prueba una semana de descarga (mismos ejercicios con un 60 % del peso o la mitad de series) y luego retoma."
       }
     },
     "inProgress": "En curso",
@@ -339,13 +399,20 @@
     "photoPreview": "Vista previa de la foto",
     "photoLoading": "Cargando…",
     "zoom": "Zoom",
-    "photoHint": "Arrastra para encuadrar. Se guardará recortada a {size}×{size} y sin datos de ubicación."
+    "photoHint": "Arrastra para encuadrar. Se guardará recortada a {size}×{size} y sin datos de ubicación.",
+    "trackRir": "Anotar RIR (esfuerzo)",
+    "trackRirHint": "Cuántas repeticiones te quedaban en reserva en cada serie.",
+    "plates": "Barra y discos",
+    "platesHelp": "Para la calculadora de discos de los ejercicios con barra o máquina de discos.",
+    "barWeight": "Peso de la barra",
+    "noBar": "Sin",
+    "availablePlates": "Discos disponibles (kg)"
   },
   "import": {
     "title": "Importar entrenos",
     "reading": "Leyendo el archivo…",
     "readError": "No se pudo leer el archivo. Guárdalo como CSV (desde Excel: Guardar como → CSV) e inténtalo de nuevo.",
-    "missing": "Faltan columnas obligatorias: {cols}. Usa los nombres: fecha, ejercicio, reps (y opcionales: día, serie, peso, lado, rpe, notas).",
+    "missing": "Faltan columnas obligatorias: {cols}. Usa los nombres: fecha, ejercicio, reps (o segundos) y opcionales: día, serie, peso, lado, rpe, notas.",
     "noRows": "No se encontró ninguna serie válida (revisa fechas y repeticiones).",
     "sessions": "{count, plural, one {# entreno} other {# entrenos}}",
     "sets": "{count, plural, one {# serie} other {# series}}",
@@ -354,7 +421,7 @@
     "created": "{count, plural, one {# ejercicio nuevo se creará como propio} other {# ejercicios nuevos se crearán como propios}}: {names}",
     "skipped": "{count, plural, one {Se ignorará # fila (sin fecha, ejercicio o repeticiones).} other {Se ignorarán # filas (sin fecha, ejercicio o repeticiones).}}",
     "safe": "Importar no borra nada. Si repites la importación del mismo archivo, no se duplica.",
-    "format": "Columnas admitidas: fecha, día, ejercicio, serie, peso, reps, lado, rpe, notas. Acepta coma o punto decimal y fechas como 23/11/2026 o 2026-11-23.",
+    "format": "Columnas admitidas: fecha, día, ejercicio, serie, peso, reps, segundos, lado, rpe, notas. Acepta coma o punto decimal y fechas como 23/11/2026 o 2026-11-23.",
     "confirm": "Importar",
     "importing": "Importando…",
     "done": "{sessions, plural, one {Importado # entreno} other {Importados # entrenos}} ({sets, plural, one {# serie} other {# series}})"
@@ -389,15 +456,117 @@
     "language": "Idioma",
     "title": "Política de privacidad",
     "updated": "Última actualización: 24 de noviembre de 2026",
-    "who": { "title": "Quién es el responsable", "body": "Gym Log es una aplicación de uso personal y privado, administrada por la persona que te ha dado el código de invitación. Esa persona es la responsable del tratamiento de tus datos." },
-    "data": { "title": "Qué datos guardamos", "body": "Tu correo y nombre, tus rutinas, tus entrenos (pesos, repeticiones, fechas y notas), tu peso corporal, tus ajustes y, solo si la subes, tu foto de perfil. No guardamos nada más ni usamos analítica de terceros." },
-    "purpose": { "title": "Para qué los usamos", "body": "Únicamente para que la app funcione: mostrarte tu historial y tu progreso, sincronizarlo entre tus dispositivos y generar tus resúmenes semanales con reglas automáticas (sin inteligencia artificial)." },
-    "where": { "title": "Dónde se almacenan", "body": "En servidores de la Unión Europea (Supabase, región UE) y en el propio dispositivo (IndexedDB) para que funcione sin conexión. Las conexiones van cifradas." },
-    "retention": { "title": "Cuánto tiempo", "body": "Mientras tengas la cuenta. Los borrados se aplican de inmediato en tu dispositivo; las copias de seguridad cifradas semanales se renuevan y las antiguas se eliminan automáticamente." },
-    "rights": { "title": "Tus derechos", "body": "Puedes descargar todos tus datos (CSV y JSON) y eliminar tu cuenta, con tu foto incluida, desde Ajustes en cualquier momento. También puedes pedir acceso, rectificación o supresión a la persona administradora." },
-    "photo": { "title": "Foto de perfil (opcional)", "body": "Es voluntaria. Se recorta y reduce en tu dispositivo, sin datos de ubicación, y se guarda en un espacio privado al que solo tú puedes acceder. Puedes cambiarla o borrarla cuando quieras." },
-    "cookies": { "title": "Cookies y rastreo", "body": "Solo usamos las cookies técnicas imprescindibles para mantener tu sesión y recordar tu idioma. No hay cookies de seguimiento ni publicidad." },
-    "security": { "title": "Seguridad", "body": "Cada usuario solo puede ver y modificar sus propios datos (seguridad a nivel de fila). La administración puede gestionar invitaciones y cuentas, pero no leer tus entrenos." },
-    "contact": { "title": "Contacto", "body": "Para cualquier duda o solicitud sobre tus datos, escribe a la persona que te invitó." }
+    "who": {
+      "title": "Quién es el responsable",
+      "body": "Gym Log es una aplicación de uso personal y privado, administrada por la persona que te ha dado el código de invitación. Esa persona es la responsable del tratamiento de tus datos."
+    },
+    "data": {
+      "title": "Qué datos guardamos",
+      "body": "Tu correo y nombre, tus rutinas, tus entrenos (pesos, repeticiones, fechas y notas), tu peso corporal, tus ajustes y, solo si la subes, tu foto de perfil. No guardamos nada más ni usamos analítica de terceros."
+    },
+    "purpose": {
+      "title": "Para qué los usamos",
+      "body": "Únicamente para que la app funcione: mostrarte tu historial y tu progreso, sincronizarlo entre tus dispositivos y generar tus resúmenes semanales con reglas automáticas (sin inteligencia artificial)."
+    },
+    "where": {
+      "title": "Dónde se almacenan",
+      "body": "En servidores de la Unión Europea (Supabase, región UE) y en el propio dispositivo (IndexedDB) para que funcione sin conexión. Las conexiones van cifradas."
+    },
+    "retention": {
+      "title": "Cuánto tiempo",
+      "body": "Mientras tengas la cuenta. Los borrados se aplican de inmediato en tu dispositivo; las copias de seguridad cifradas semanales se renuevan y las antiguas se eliminan automáticamente."
+    },
+    "rights": {
+      "title": "Tus derechos",
+      "body": "Puedes descargar todos tus datos (CSV y JSON) y eliminar tu cuenta, con tu foto incluida, desde Ajustes en cualquier momento. También puedes pedir acceso, rectificación o supresión a la persona administradora."
+    },
+    "photo": {
+      "title": "Foto de perfil (opcional)",
+      "body": "Es voluntaria. Se recorta y reduce en tu dispositivo, sin datos de ubicación, y se guarda en un espacio privado al que solo tú puedes acceder. Puedes cambiarla o borrarla cuando quieras."
+    },
+    "cookies": {
+      "title": "Cookies y rastreo",
+      "body": "Solo usamos las cookies técnicas imprescindibles para mantener tu sesión y recordar tu idioma. No hay cookies de seguimiento ni publicidad."
+    },
+    "security": {
+      "title": "Seguridad",
+      "body": "Cada usuario solo puede ver y modificar sus propios datos (seguridad a nivel de fila). La administración puede gestionar invitaciones y cuentas, pero no leer tus entrenos."
+    },
+    "contact": {
+      "title": "Contacto",
+      "body": "Para cualquier duda o solicitud sobre tus datos, escribe a la persona que te invitó."
+    }
+  },
+  "equipment": {
+    "barra": "Barra",
+    "mancuernas": "Mancuernas",
+    "polea": "Polea",
+    "maquina_discos": "Máquina de discos",
+    "maquina": "Máquina",
+    "peso_corporal": "Peso corporal",
+    "otro": "Otro"
+  },
+  "plates": {
+    "title": "Calculadora de discos",
+    "weight": "Peso total (kg)",
+    "bar": "Incluye la barra de {kg} kg",
+    "machine": "Máquina: el peso apuntado son solo los discos",
+    "perSide": "Por lado",
+    "none": "Solo la barra",
+    "loaded": "Total cargado: {kg} kg",
+    "remainder": "No sale exacto: faltan {kg} kg con tus discos",
+    "configure": "Configurar barra y discos en Ajustes"
+  },
+  "consistency": {
+    "weeks": "{count, plural, one {# semana} other {# semanas}}",
+    "streakHelp": "seguidas con {target, plural, one {# entreno} other {# entrenos}} o más",
+    "thisWeek": "Esta semana",
+    "best": "Mejor: {count, plural, one {# sem.} other {# sem.}}",
+    "heatmap": "Días entrenados en los últimos 6 meses",
+    "sets": "{count, plural, =0 {sin entreno} one {# serie} other {# series}}",
+    "less": "Menos",
+    "more": "Más"
+  },
+  "goals": {
+    "new": "Nuevo objetivo",
+    "emptyTitle": "Sin objetivos todavía",
+    "emptyBody": "Ponte una meta (por ejemplo, press de banca a 100 kg) y verás cuánto te falta.",
+    "bodyWeight": "Peso corporal",
+    "metric": {
+      "peso": "Peso máx.",
+      "e1rm": "1RM estimado",
+      "segundos": "Tiempo",
+      "peso_corporal": "Media 7 días"
+    },
+    "now": "Ahora",
+    "from": "desde {value}",
+    "achieved": "Conseguido el {date}",
+    "overdue": "Fuera de plazo",
+    "daysLeft": "{count, plural, =0 {Termina hoy} one {Queda # día} other {Quedan # días}}",
+    "delete": "Borrar objetivo",
+    "deleteTitle": "¿Borrar este objetivo?",
+    "deleteBody": "Se quitará de tu lista. Tus entrenos no cambian.",
+    "created": "Objetivo creado",
+    "type": "Tipo",
+    "typeExercise": "Ejercicio",
+    "exercise": "Ejercicio",
+    "chooseExercise": "Elegir ejercicio",
+    "metricLabel": "Métrica",
+    "target": "Objetivo ({unit})",
+    "deadline": "Fecha límite (opcional)",
+    "deadlineHint": "Para ver cuántos días quedan.",
+    "save": "Guardar objetivo",
+    "targetLine": "Meta: {value} · {metric}"
+  },
+  "share": {
+    "share": "Compartir imagen",
+    "preparing": "Preparando…",
+    "error": "No se pudo crear la imagen.",
+    "workout": "Entreno",
+    "sets": "{count, plural, one {# serie} other {# series}}",
+    "statSets": "Series",
+    "statVolume": "Volumen",
+    "statTime": "Tiempo",
+    "more": "+ {count, plural, one {# ejercicio más} other {# ejercicios más}}"
   }
 }

@@ -56,7 +56,7 @@ for (const theme of ["light", "dark"] as const) {
 
     await page.goto("/progress");
     await shot("progress");
-    await page.getByRole("radio", { name: "Peso corporal" }).click();
+    await page.getByRole("radio", { name: "Peso", exact: true }).click();
     await shot("body");
     await page.getByRole("radio", { name: "Semana" }).click();
     await shot("week");

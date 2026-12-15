@@ -10,11 +10,12 @@ import { ExercisePicker } from "@/components/ExercisePicker";
 import { Page, PageHeader } from "@/components/Shell";
 import { AccentScope, Button, Card, EmptyState, IconButton, Sheet, Skeleton, cx } from "@/components/ui";
 import { RestProvider, useWakeLock } from "@/components/workout/rest";
+import { ShareSessionButton } from "@/components/workout/ShareSession";
 import { SessionEditor, sessionStats, type PlanExercise } from "@/components/workout/SessionEditor";
-import { useDayPlan } from "@/components/workout/plan";
+import { planFromExercise, useDayPlan } from "@/components/workout/plan";
 import { useLive } from "@/lib/hooks";
 import { useLocale } from "@/i18n/provider";
-import { findOngoingSession, findSession, getActiveRoutine, exerciseName, listDays, listSessions, setsOfSession, updateSessionNotes } from "@/lib/data/repo";
+import { findOngoingSession, findSession, getActiveRoutine, listDays, listSessions, setsOfSession, updateSessionNotes } from "@/lib/data/repo";
 import { getMeta } from "@/lib/data/db";
 import { formatDate, formatWeekday, isDateStr } from "@/lib/domain/dates";
 import { formatWeight } from "@/lib/domain/numbers";
@@ -245,21 +246,7 @@ function TodayInner() {
         open={picker}
         onClose={() => setPicker(false)}
         onPick={(ex: ExerciseRow) =>
-          setExtras((x) => [
-            ...x,
-            {
-              key: `extra-${ex.id}`,
-              exerciseId: ex.id,
-              name: exerciseName(ex, locale),
-              group: ex.grupo_muscular,
-              unilateral: ex.unilateral,
-              position: 100 + x.length,
-              series: 3,
-              repsMin: 8,
-              repsMax: 12,
-              notas: null,
-            },
-          ])
+          setExtras((x) => [...x, planFromExercise(ex, locale, 100 + x.length)])
         }
       />
     </AccentScope>
@@ -292,9 +279,12 @@ function FinishSheet({ open, onClose, dayName, stats, minutes, sessionId }: { op
       onClose={onClose}
       title={t("finishTitle")}
       footer={
-        <Button size="lg" full onClick={finish}>
-          {t("finishConfirm")}
-        </Button>
+        <div className="grid gap-2.5">
+          <ShareSessionButton sessionId={sessionId} full />
+          <Button size="lg" full onClick={finish}>
+            {t("finishConfirm")}
+          </Button>
+        </div>
       }
     >
       <p className="mb-3 text-muted">{dayName}</p>

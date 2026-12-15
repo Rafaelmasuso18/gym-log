@@ -1,4 +1,4 @@
-import { CATALOG, catalogId, globalExercises, type MuscleGroup } from "../domain/catalog.ts";
+import { CATALOG, catalogId, globalExercises, type Equipment, type Measure, type MuscleGroup } from "../domain/catalog.ts";
 import { addDays, nowIso } from "../domain/dates.ts";
 import { idFromSlug, newId } from "../domain/ids.ts";
 import type { RoutineTemplate } from "../domain/templates.ts";
@@ -6,6 +6,9 @@ import type { GymDB } from "./db.ts";
 import type {
   BodyWeightRow,
   ExerciseRow,
+  GoalMetric,
+  GoalRow,
+  GoalType,
   RoutineDayExerciseRow,
   RoutineDayRow,
   RoutineRow,
@@ -20,12 +23,25 @@ const stamp = () => ({ updated_at: nowIso(), _dirty: 1 as const });
 /* ---------------------------------------------------------------- Catálogo */
 
 export async function ensureCatalog(db: GymDB): Promise<void> {
-  const existing = new Set((await db.exercises.toCollection().primaryKeys()) as string[]);
-  const missing = globalExercises()
-    .filter((e) => !existing.has(e.id))
-    .map<ExerciseRow>((e) => ({ ...e, updated_at: "2026-01-01T00:00:00.000Z", deleted_at: null, _dirty: 0 }));
-  if (missing.length) await db.exercises.bulkPut(missing);
+  // owner_id null no se indexa en IndexedDB: los del catálogo se leen por id.
+  const existing = new Map<string, ExerciseRow>();
+  for (const row of await db.exercises.bulkGet(globalExercises().map((e) => e.id))) if (row) existing.set(row.id, row);
+  // Faltan o están desactualizados (p. ej. sin material/medida de una versión anterior de la app).
+  const stale = globalExercises()
+    .filter((e) => {
+      const cur = existing.get(e.id);
+      return !cur || cur.equipo !== e.equipo || cur.medida !== e.medida || cur.nombre_es !== e.nombre_es || cur.nombre_en !== e.nombre_en || cur.grupo_muscular !== e.grupo_muscular || cur.unilateral !== e.unilateral;
+    })
+    .map<ExerciseRow>((e) => ({ ...e, updated_at: existing.get(e.id)?.updated_at ?? "2026-01-01T00:00:00.000Z", deleted_at: null, _dirty: 0 }));
+  if (stale.length) await db.exercises.bulkPut(stale);
 }
+
+/** Material efectivo: el propio de la rutina, el del ejercicio o "otro". */
+export function equipmentOf(ex: Pick<ExerciseRow, "equipo"> | undefined, rde?: Pick<RoutineDayExerciseRow, "equipo"> | null): Equipment {
+  return rde?.equipo ?? ex?.equipo ?? "otro";
+}
+
+export const isTimedExercise = (ex: Pick<ExerciseRow, "medida"> | undefined): boolean => ex?.medida === "tiempo";
 
 export function exerciseName(ex: Pick<ExerciseRow, "nombre_es" | "nombre_en">, locale: string): string {
   const es = ex.nombre_es?.trim();
@@ -36,7 +52,7 @@ export function exerciseName(ex: Pick<ExerciseRow, "nombre_es" | "nombre_en">, l
 export async function createCustomExercise(
   db: GymDB,
   userId: string,
-  input: { nombre: string; grupo: MuscleGroup; unilateral: boolean; locale: string },
+  input: { nombre: string; grupo: MuscleGroup; unilateral: boolean; locale: string; equipo?: Equipment; medida?: Measure },
 ): Promise<ExerciseRow> {
   const nombre = input.nombre.trim().slice(0, 80);
   if (!nombre) throw new Error("nombre vacío");
@@ -46,6 +62,8 @@ export async function createCustomExercise(
     nombre_en: input.locale.startsWith("es") ? null : nombre,
     grupo_muscular: input.grupo,
     unilateral: input.unilateral,
+    equipo: input.equipo ?? "otro",
+    medida: input.medida ?? "reps",
     owner_id: userId,
     created_at: nowIso(),
     deleted_at: null,
@@ -62,10 +80,80 @@ export async function getActiveRoutine(db: GymDB): Promise<RoutineRow | undefine
   return all.filter((r) => !r.deleted_at && r.activa).sort((a, b) => a.updated_at.localeCompare(b.updated_at))[0];
 }
 
+/** Crea una rutina y la deja como activa (solo hay una activa a la vez). */
 export async function createRoutine(db: GymDB, userId: string, nombre: string): Promise<RoutineRow> {
-  const row: RoutineRow = { id: newId(), user_id: userId, nombre, activa: true, created_at: nowIso(), deleted_at: null, ...stamp() };
-  await db.routines.put(row);
+  const row: RoutineRow = { id: newId(), user_id: userId, nombre: nombre.trim().slice(0, 80) || "Rutina", activa: true, created_at: nowIso(), deleted_at: null, ...stamp() };
+  await db.transaction("rw", db.routines, async () => {
+    for (const r of await db.routines.toArray()) if (r.activa && !r.deleted_at) await db.routines.update(r.id, { activa: false, ...stamp() });
+    await db.routines.put(row);
+  });
   return row;
+}
+
+/** Rutinas guardadas (no borradas): la activa primero, luego por nombre. */
+export async function listRoutines(db: GymDB): Promise<RoutineRow[]> {
+  const all = (await db.routines.toArray()).filter((r) => !r.deleted_at);
+  return all.sort((a, b) => Number(b.activa) - Number(a.activa) || a.nombre.localeCompare(b.nombre));
+}
+
+/** Cambia la rutina activa. Los entrenos pasados no se tocan. */
+export async function activateRoutine(db: GymDB, routineId: string): Promise<void> {
+  await db.transaction("rw", db.routines, async () => {
+    for (const r of await db.routines.toArray()) {
+      if (r.deleted_at) continue;
+      const want = r.id === routineId;
+      if (r.activa !== want) await db.routines.update(r.id, { activa: want, ...stamp() });
+    }
+  });
+}
+
+export async function renameRoutine(db: GymDB, routineId: string, nombre: string): Promise<void> {
+  const n = nombre.trim().slice(0, 80);
+  if (n) await db.routines.update(routineId, { nombre: n, ...stamp() });
+}
+
+/** Copia independiente de una rutina con sus días y ejercicios (queda inactiva). */
+export async function duplicateRoutine(db: GymDB, routineId: string, copySuffix: string): Promise<RoutineRow> {
+  const src = await db.routines.get(routineId);
+  if (!src) throw new Error("rutina no encontrada");
+  const copy: RoutineRow = { ...src, id: newId(), nombre: `${src.nombre} ${copySuffix}`.slice(0, 80), activa: false, created_at: nowIso(), deleted_at: null, ...stamp() };
+  const days: RoutineDayRow[] = [];
+  const rdes: RoutineDayExerciseRow[] = [];
+  for (const d of await listDays(db, routineId)) {
+    const nd: RoutineDayRow = { ...d, id: newId(), routine_id: copy.id, created_at: nowIso(), deleted_at: null, ...stamp() };
+    days.push(nd);
+    for (const r of await listDayExercises(db, d.id)) rdes.push({ ...r, id: newId(), routine_day_id: nd.id, created_at: nowIso(), deleted_at: null, ...stamp() });
+  }
+  await db.transaction("rw", db.routines, db.routine_days, db.routine_day_exercises, async () => {
+    await db.routines.put(copy);
+    await db.routine_days.bulkPut(days);
+    await db.routine_day_exercises.bulkPut(rdes);
+  });
+  return copy;
+}
+
+/**
+ * Borra (lógicamente) una rutina con sus días. Los entrenos registrados con ella se conservan.
+ * Si era la activa, pasa a activa otra de las guardadas.
+ */
+export async function deleteRoutine(db: GymDB, routineId: string): Promise<void> {
+  const t = nowIso();
+  const days = await db.routine_days.where("routine_id").equals(routineId).toArray();
+  await db.transaction("rw", db.routines, db.routine_days, db.routine_day_exercises, async () => {
+    const r = await db.routines.get(routineId);
+    if (!r) return;
+    await db.routines.update(routineId, { deleted_at: t, activa: false, updated_at: t, _dirty: 1 });
+    for (const d of days) {
+      if (!d.deleted_at) await db.routine_days.update(d.id, { deleted_at: t, updated_at: t, _dirty: 1 });
+      for (const x of await db.routine_day_exercises.where("routine_day_id").equals(d.id).toArray()) {
+        if (!x.deleted_at) await db.routine_day_exercises.update(x.id, { deleted_at: t, updated_at: t, _dirty: 1 });
+      }
+    }
+    if (r.activa) {
+      const next = (await db.routines.toArray()).filter((x) => !x.deleted_at && x.id !== routineId).sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
+      if (next) await db.routines.update(next.id, { activa: true, ...stamp() });
+    }
+  });
 }
 
 /** Crea la rutina del usuario a partir de una plantilla (o vacía si no se pasa plantilla). */
@@ -229,9 +317,12 @@ export async function addExerciseToDay(
 export async function updateDayExercise(
   db: GymDB,
   id: string,
-  patch: Partial<Pick<RoutineDayExerciseRow, "series_objetivo" | "reps_min" | "reps_max" | "notas" | "unilateral">>,
+  patch: Partial<Pick<RoutineDayExerciseRow, "series_objetivo" | "reps_min" | "reps_max" | "notas" | "unilateral" | "descanso_seg" | "superserie" | "equipo" | "segundos_objetivo">>,
 ): Promise<void> {
   const p = { ...patch };
+  if (p.descanso_seg != null) p.descanso_seg = Math.min(900, Math.max(15, Math.round(p.descanso_seg)));
+  if (p.superserie != null) p.superserie = Math.min(9, Math.max(1, Math.round(p.superserie)));
+  if (p.segundos_objetivo != null) p.segundos_objetivo = Math.min(3600, Math.max(5, Math.round(p.segundos_objetivo)));
   if (p.series_objetivo !== undefined) p.series_objetivo = Math.min(20, Math.max(1, Math.round(p.series_objetivo)));
   if (p.reps_min !== undefined) p.reps_min = Math.min(100, Math.max(1, Math.round(p.reps_min)));
   if (p.reps_max !== undefined) p.reps_max = Math.min(100, Math.max(1, Math.round(p.reps_max)));
@@ -326,7 +417,10 @@ export interface SaveSetInput {
   lado: Side | null;
   peso: number | null;
   reps: number | null;
+  /** undefined = no cambiar; null = quitar */
   rpe?: number | null;
+  /** Series por tiempo: duración (s). undefined = no cambiar */
+  segundos?: number | null;
 }
 
 /**
@@ -358,7 +452,8 @@ export async function saveSetValues(db: GymDB, input: SaveSetInput): Promise<Set
       peso,
       reps,
       lado,
-      rpe: input.rpe ?? existing?.rpe ?? null,
+      rpe: input.rpe !== undefined ? (input.rpe === null ? null : Math.min(10, Math.max(1, input.rpe))) : (existing?.rpe ?? null),
+      segundos: input.segundos !== undefined ? (input.segundos ? Math.min(36000, Math.max(1, Math.round(input.segundos))) : null) : (existing?.segundos ?? null),
     };
     let row: SetRow;
     if (existing) {
@@ -534,6 +629,45 @@ export async function deleteBodyWeight(db: GymDB, id: string): Promise<void> {
 export async function listBodyWeights(db: GymDB): Promise<BodyWeightRow[]> {
   const rows = await db.body_weights.toArray();
   return rows.filter((r) => !r.deleted_at).sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+
+/* ---------------------------------------------------------------- Objetivos */
+
+export async function listGoals(db: GymDB): Promise<GoalRow[]> {
+  const rows = await db.goals.toArray();
+  return rows.filter((g) => !g.deleted_at).sort((a, b) => Number(!!a.conseguido_en) - Number(!!b.conseguido_en) || (a.created_at ?? "").localeCompare(b.created_at ?? ""));
+}
+
+export async function createGoal(
+  db: GymDB,
+  userId: string,
+  input: { tipo: GoalType; exerciseId: string | null; metrica: GoalMetric; objetivo: number; inicial: number | null; fechaLimite: string | null },
+): Promise<GoalRow> {
+  const row: GoalRow = {
+    id: newId(),
+    user_id: userId,
+    tipo: input.tipo,
+    exercise_id: input.tipo === "ejercicio" ? input.exerciseId : null,
+    metrica: input.metrica,
+    objetivo: Math.round(Math.min(36000, Math.max(0.01, input.objetivo)) * 100) / 100,
+    inicial: input.inicial === null ? null : Math.round(input.inicial * 100) / 100,
+    fecha_limite: input.fechaLimite,
+    conseguido_en: null,
+    created_at: nowIso(),
+    deleted_at: null,
+    ...stamp(),
+  };
+  await db.goals.put(row);
+  return row;
+}
+
+export async function markGoalAchieved(db: GymDB, id: string, fecha: string): Promise<void> {
+  await db.goals.update(id, { conseguido_en: fecha, ...stamp() });
+}
+
+export async function deleteGoal(db: GymDB, id: string): Promise<void> {
+  const t = nowIso();
+  await db.goals.update(id, { deleted_at: t, updated_at: t, _dirty: 1 });
 }
 
 /* ---------------------------------------------------------------- Perfil */

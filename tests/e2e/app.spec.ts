@@ -235,4 +235,98 @@ test.describe("Gym Log (modo demo, iPhone 13 Pro / WebKit)", () => {
     await expect(press.getByText("2/3")).toBeVisible();
     await expect(page.getByRole("group", { name: "Mi ejercicio raro" })).toBeVisible();
   });
+
+  test("calculadora de discos, superseries y descanso propio por ejercicio", async ({ page }) => {
+    await startFresh(page);
+    // Press inclinado va con barra: la calculadora reparte 62,5 kg en 20 + 1,25 por lado
+    await logSet(page, "Press inclinado", 1, "62,5", "8");
+    const press = page.getByRole("group", { name: "Press inclinado" });
+    await press.getByRole("button", { name: "Discos" }).click();
+    await expect(page.getByText("20 + 1,25")).toBeVisible();
+    await page.getByRole("button", { name: "Cerrar" }).click();
+    // Las mancuernas no muestran calculadora
+    await expect(page.getByRole("group", { name: "Aperturas" }).getByRole("button", { name: "Discos" })).toHaveCount(0);
+
+    // Superserie A: laterales + aperturas, con 2 min de descanso
+    await page.goto("/routine");
+    await page.getByRole("button", { name: /Lunes · Pecho/ }).click();
+    for (const name of ["Elevaciones laterales en polea", "Aperturas"]) {
+      await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+      await page.getByRole("radio", { name: "A", exact: true }).click();
+      if (name === "Aperturas") {
+        await page.getByLabel("Descanso").selectOption("120");
+        await expect(page.getByLabel("Descanso")).toHaveValue("120");
+      }
+      await page.getByRole("button", { name: "Listo" }).click();
+    }
+    await expect(page.getByRole("button", { name: /^A ?Aperturas/ })).toContainText("2:00");
+    await page.goto("/today");
+    const ss = page.getByRole("region", { name: "Superserie A" });
+    await expect(ss.getByRole("group", { name: "Elevaciones laterales en polea" })).toBeVisible();
+    await expect(ss.getByRole("group", { name: "Aperturas" })).toBeVisible();
+    // Completar una serie del primero NO inicia el descanso; el del último sí, con 2:00
+    await ss.getByRole("group", { name: "Elevaciones laterales en polea" }).getByLabel("Peso (kg) serie 1", { exact: true }).fill("10");
+    await ss.getByRole("group", { name: "Elevaciones laterales en polea" }).getByLabel("Repeticiones serie 1", { exact: true }).fill("12");
+    await ss.getByRole("group", { name: "Elevaciones laterales en polea" }).getByRole("button", { name: "Completar serie 1 e iniciar descanso" }).click();
+    await expect(page.getByText(/Superserie: ahora Aperturas/)).toBeVisible();
+    await expect(page.getByRole("timer")).toHaveCount(0);
+    await ss.getByRole("group", { name: "Aperturas" }).getByLabel("Peso (kg) serie 1", { exact: true }).fill("14");
+    await ss.getByRole("group", { name: "Aperturas" }).getByLabel("Repeticiones serie 1", { exact: true }).fill("10");
+    await ss.getByRole("group", { name: "Aperturas" }).getByRole("button", { name: "Completar serie 1 e iniciar descanso" }).click();
+    await expect(page.getByRole("timer")).toContainText("2:00");
+  });
+
+  test("ejercicio por tiempo, RIR, objetivo cumplido y varias rutinas", async ({ page }) => {
+    await startFresh(page);
+    // Activar RIR en Ajustes
+    await page.goto("/settings");
+    await page.getByRole("switch", { name: "Anotar RIR (esfuerzo)" }).click();
+    await page.goto("/today");
+
+    // Plancha (por tiempo) añadida a la sesión
+    await page.getByRole("button", { name: "Añadir ejercicio a esta sesión" }).click();
+    await page.getByLabel("Buscar ejercicio…").fill("Plancha");
+    await page.getByRole("button", { name: /^Plancha/ }).first().click();
+    const plank = page.getByRole("group", { name: "Plancha" });
+    await plank.getByLabel("Segundos serie 1", { exact: true }).fill("45");
+    await plank.getByLabel("Segundos serie 1", { exact: true }).blur();
+    await expect(plank.getByText("1/3")).toBeVisible();
+
+    // RIR en una serie hecha
+    await logSet(page, "Press inclinado", 1, "62,5", "8");
+    const press = page.getByRole("group", { name: "Press inclinado" });
+    await press.getByLabel("Repeticiones en reserva de la serie 1").selectOption({ label: "RIR 2" });
+    await page.waitForTimeout(800);
+
+    // Objetivo que ya se cumple con la marca de hoy
+    await page.goto("/progress");
+    await page.getByRole("radio", { name: "Objetivos" }).click();
+    await page.getByRole("button", { name: "Nuevo objetivo" }).first().click();
+    await page.getByRole("button", { name: /Elegir ejercicio/ }).click();
+    await page.getByLabel("Buscar ejercicio…").fill("Press inclinado");
+    await page.getByRole("button", { name: /^Press inclinado/ }).first().click();
+    await page.getByLabel("Objetivo (kg)").fill("60");
+    await page.getByRole("button", { name: "Guardar objetivo" }).click();
+    await expect(page.getByText(/Conseguido el/)).toBeVisible();
+
+    // Historial: racha y mapa de calor
+    await page.goto("/history");
+    await expect(page.getByRole("group", { name: "Días entrenados en los últimos 6 meses" })).toBeVisible();
+
+    // Nueva rutina vacía → pasa a ser la activa; volver a la anterior
+    await page.goto("/routine");
+    await page.getByRole("button", { name: /Mis rutinas/ }).click();
+    await page.getByRole("button", { name: "Nueva rutina" }).click();
+    await page.getByLabel("Nombre de la rutina").fill("Verano");
+    await page.getByRole("button", { name: "Empezar desde cero" }).click();
+    await expect(page.getByText("Verano", { exact: true })).toBeVisible();
+    await page.goto("/today");
+    await expect(page.getByText("Aún no tienes días en tu rutina")).toBeVisible();
+    await page.goto("/routine");
+    await page.getByRole("button", { name: /Mis rutinas/ }).click();
+    await page.getByRole("button", { name: /^Mi rutina/ }).click();
+    await expect(page.getByText("Rutina activa: Mi rutina")).toBeVisible();
+    await page.goto("/today");
+    await expect(page.getByRole("group", { name: "Press inclinado" }).getByLabel("Peso (kg) serie 1", { exact: true })).toHaveValue("62,5");
+  });
 });

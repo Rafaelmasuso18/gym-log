@@ -28,6 +28,7 @@ function sessionsOfWeek(sessions: SessionRow[], setsBySession: Map<string, SetRo
         group: (x.exercise_id ? exMap.get(x.exercise_id)?.grupo_muscular : undefined) ?? "other",
         peso: x.peso,
         reps: x.reps,
+        segundos: x.segundos ?? null,
       })),
     }));
 }
@@ -63,7 +64,7 @@ export async function computeSummary(db: GymDB, ws: string, today?: string): Pro
     return {
       exerciseId: id,
       name: ex ? (ex.nombre_es ?? ex.nombre_en ?? "?") : "?",
-      entries: (index.get(id) ?? []).map((e) => ({ fecha: e.fecha, sets: e.sets.map((s) => ({ peso: s.peso, reps: s.reps })) })),
+      entries: (index.get(id) ?? []).map((e) => ({ fecha: e.fecha, sets: e.sets.map((s) => ({ peso: s.peso, reps: s.reps, segundos: s.segundos ?? null })) })),
     };
   });
   const bw = bwAll.filter((b) => !b.deleted_at).map((b) => ({ fecha: b.fecha, peso: b.peso })).sort((a, b) => a.fecha.localeCompare(b.fecha));

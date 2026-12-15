@@ -9,12 +9,13 @@ import { useLive } from "@/lib/hooks";
 import { useLocale } from "@/i18n/provider";
 import { createCustomExercise, exerciseName } from "@/lib/data/repo";
 import type { ExerciseRow } from "@/lib/data/types";
-import { MUSCLE_GROUPS, type MuscleGroup } from "@/lib/domain/catalog";
+import { EQUIPMENT, MUSCLE_GROUPS, type Equipment, type MuscleGroup } from "@/lib/domain/catalog";
 
 /** Busca en el catálogo (global + propios) o crea un ejercicio propio al vuelo. */
 export function ExercisePicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (ex: ExerciseRow) => void }) {
   const t = useTranslations("picker");
   const tg = useTranslations("groups");
+  const te = useTranslations("equipment");
   const { db, userId } = useApp();
   const { locale } = useLocale();
   const [q, setQ] = useState("");
@@ -23,6 +24,8 @@ export function ExercisePicker({ open, onClose, onPick }: { open: boolean; onClo
   const [newName, setNewName] = useState("");
   const [newGroup, setNewGroup] = useState<MuscleGroup>("other");
   const [newUni, setNewUni] = useState(false);
+  const [newEq, setNewEq] = useState<Equipment>("otro");
+  const [newTimed, setNewTimed] = useState(false);
 
   const allLive = useLive(() => db.exercises.toArray(), []);
   const all = useMemo(() => allLive ?? [], [allLive]);
@@ -37,7 +40,7 @@ export function ExercisePicker({ open, onClose, onPick }: { open: boolean; onClo
   }, [all, q, group, locale]);
 
   async function create() {
-    const row = await createCustomExercise(db, userId, { nombre: newName || q, grupo: newGroup, unilateral: newUni, locale });
+    const row = await createCustomExercise(db, userId, { nombre: newName || q, grupo: newGroup, unilateral: newUni, locale, equipo: newEq, medida: newTimed ? "tiempo" : "reps" });
     setCreating(false);
     setNewName("");
     setQ("");
@@ -60,9 +63,23 @@ export function ExercisePicker({ open, onClose, onPick }: { open: boolean; onClo
               ))}
             </div>
           </div>
+          <div>
+            <p className="mb-1.5 text-sm font-semibold">{t("equipment")}</p>
+            <div className="flex flex-wrap gap-2">
+              {EQUIPMENT.map((q2) => (
+                <button key={q2} type="button" onClick={() => setNewEq(q2)} aria-pressed={newEq === q2} className={cx("min-h-10 rounded-full px-3.5 text-sm font-semibold", newEq === q2 ? "bg-accent text-white" : "bg-surface-2 text-muted")}>
+                  {te(q2)}
+                </button>
+              ))}
+            </div>
+          </div>
           <label className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3.5 text-sm font-semibold">
             <input type="checkbox" checked={newUni} onChange={(e) => setNewUni(e.target.checked)} className="size-5 accent-[var(--accent)]" />
             {t("unilateral")}
+          </label>
+          <label className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3.5 text-sm font-semibold">
+            <input type="checkbox" checked={newTimed} onChange={(e) => setNewTimed(e.target.checked)} className="size-5 accent-[var(--accent)]" />
+            {t("timed")}
           </label>
           <div className="grid grid-cols-2 gap-3">
             <Button variant="secondary" onClick={() => setCreating(false)}>

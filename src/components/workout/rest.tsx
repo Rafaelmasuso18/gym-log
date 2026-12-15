@@ -26,7 +26,7 @@ interface RestCtx {
 const Ctx = createContext<RestCtx | null>(null);
 export const useRest = () => useContext(Ctx) ?? { start: () => {}, stop: () => {}, defaultSeconds: 90 };
 
-function beep() {
+export function beep() {
   try {
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new AC();

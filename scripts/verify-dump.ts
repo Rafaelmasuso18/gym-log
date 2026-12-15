@@ -50,7 +50,7 @@ if ((auth.get("auth.users") ?? 0) !== (pub.get("public.profiles") ?? 0)) {
 
 console.log("### Copia de seguridad\n");
 console.log("| Tabla | Filas |\n|---|---:|");
-for (const t of [...KEY, "public.routine_days", "public.routine_day_exercises", "public.weekly_summaries", "public.invites", "auth.users"]) {
+for (const t of [...KEY, "public.routine_days", "public.routine_day_exercises", "public.weekly_summaries", "public.goals", "public.invites", "auth.users"]) {
   console.log(`| ${t} | ${(t.startsWith("auth.") ? auth : pub).get(t) ?? 0} |`);
 }
 if (errors.length) {

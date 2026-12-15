@@ -51,6 +51,7 @@ export async function commitImport(db: GymDB, userId: string, parsed: ParsedImpo
     const row: ExerciseRow = {
       id: newId(), nombre_es: es ? n.slice(0, 80) : null, nombre_en: es ? null : n.slice(0, 80), grupo_muscular: "other",
       unilateral: parsed.sessions.some((s) => s.sets.some((x) => x.exerciseName === n && x.lado)), owner_id: userId,
+      equipo: "otro", medida: parsed.sessions.some((s) => s.sets.some((x) => x.exerciseName === n && x.segundos)) ? "tiempo" : "reps",
       created_at: nowIso(), updated_at: nowIso(), deleted_at: null, _dirty: 1,
     };
     created.push(row);
@@ -76,7 +77,7 @@ export async function commitImport(db: GymDB, userId: string, parsed: ParsedImpo
     for (const x of s.sets) {
       sets.push({
         id: x.id, session_id: s.id, exercise_id: resolved.get(x.exerciseName) ?? null, nombre_ejercicio_copia: x.exerciseName,
-        orden_ejercicio: x.ordenEjercicio, orden: x.serie, peso: x.peso, reps: x.reps, lado: x.lado, rpe: x.rpe,
+        orden_ejercicio: x.ordenEjercicio, orden: x.serie, peso: x.peso, reps: x.reps, lado: x.lado, rpe: x.rpe, segundos: x.segundos,
         created_at: at, updated_at: nowIso(), deleted_at: null, _dirty: 1,
       });
     }

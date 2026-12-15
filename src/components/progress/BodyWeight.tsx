@@ -8,6 +8,7 @@ import { LineChart } from "../charts/LineChart";
 import { Button, Card, EmptyState, IconButton, Input, Segmented, useToast } from "../ui";
 import { useLive } from "@/lib/hooks";
 import { useLocale } from "@/i18n/provider";
+import { checkGoals } from "@/lib/data/goals";
 import { deleteBodyWeight, listBodyWeights, upsertBodyWeight } from "@/lib/data/repo";
 import { addDays, formatDate } from "@/lib/domain/dates";
 import { movingAverage, weeklyTrend } from "@/lib/domain/movingAverage";
@@ -44,6 +45,7 @@ export function BodyWeight() {
     await upsertBodyWeight(db, userId, date, n);
     setVal("");
     toast(t("saved"));
+    if ((await checkGoals(db, today, { body: true })).length) toast(`🎯 ${t("goalDone")}`);
   }
 
   return (

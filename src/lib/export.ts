@@ -1,4 +1,5 @@
 import type { GymDB } from "./data/db.ts";
+import { setVolume } from "./domain/training.ts";
 
 /** CSV estándar: comas, comillas dobles, saltos CRLF y BOM para que Excel respete los acentos. */
 export function toCsv<T extends object>(rows: T[], columns: string[]): string {
@@ -20,6 +21,7 @@ export interface WorkoutCsvRow {
   lado: string;
   peso_kg: number;
   reps: number;
+  segundos: number | null;
   rpe: number | null;
   volumen: number;
   notas_sesion: string;
@@ -40,8 +42,9 @@ export async function workoutRows(db: GymDB): Promise<WorkoutCsvRow[]> {
         lado: s.lado === "I" ? "izquierdo" : s.lado === "D" ? "derecho" : "",
         peso_kg: s.peso,
         reps: s.reps,
+        segundos: s.segundos ?? null,
         rpe: s.rpe,
-        volumen: Math.round(s.peso * s.reps * 100) / 100,
+        volumen: Math.round(setVolume({ peso: s.peso, reps: s.reps, segundos: s.segundos }) * 100) / 100,
         notas_sesion: se.notas ?? "",
         _o: s.orden_ejercicio,
       };
@@ -50,7 +53,7 @@ export async function workoutRows(db: GymDB): Promise<WorkoutCsvRow[]> {
     .map(({ _o, ...r }) => (void _o, r));
 }
 
-export const WORKOUT_COLUMNS = ["fecha", "dia", "ejercicio", "serie", "lado", "peso_kg", "reps", "rpe", "volumen", "notas_sesion"];
+export const WORKOUT_COLUMNS = ["fecha", "dia", "ejercicio", "serie", "lado", "peso_kg", "reps", "segundos", "rpe", "volumen", "notas_sesion"];
 
 export async function workoutsCsv(db: GymDB): Promise<string> {
   return toCsv(await workoutRows(db), WORKOUT_COLUMNS);
@@ -85,6 +88,7 @@ export async function fullExport(db: GymDB, userId: string, avatar?: { mime: str
     sets: live(await db.sets.toArray()).map(strip),
     body_weights: live(await db.body_weights.toArray()).map(strip),
     weekly_summaries: live(await db.weekly_summaries.toArray()).map(strip),
+    goals: live(await db.goals.toArray()).map(strip),
   };
 }
 

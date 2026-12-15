@@ -130,7 +130,7 @@ describe("récords personales", () => {
     expect(detectRecords(prev, { peso: 60, reps: 8 })).toEqual([]);
   });
   it("bestsOf", () => {
-    expect(bestsOf(prev)).toEqual({ peso: 60, e1rm: 76, volumen: 480 });
+    expect(bestsOf(prev)).toEqual({ peso: 60, e1rm: 76, volumen: 480, segundos: 0 });
   });
 });
 
@@ -261,7 +261,8 @@ describe("catálogo e identificadores", () => {
   });
   it("la migración de ejercicios globales está al día con el catálogo (npm run gen:exercises)", () => {
     const dir = join(process.cwd(), "supabase", "migrations");
-    const file = readdirSync(dir).find((f) => f.endsWith("_exercises_seed.sql"))!;
+    // Solo la semilla más reciente sigue al catálogo; las antiguas ya están aplicadas y no se tocan.
+    const file = readdirSync(dir).filter((f) => f.endsWith("_exercises_seed.sql")).sort().at(-1)!;
     expect(readFileSync(join(dir, file), "utf8")).toBe(exercisesSeedSql());
     expect(catalogId("squat")).toMatch(UUID_RE);
   });

@@ -2,7 +2,7 @@ import { addDays, diffDays } from "./dates.ts";
 import { round1 } from "./numbers.ts";
 import { isStalled, recordTimeline, type SessionSets } from "./progress.ts";
 import type { MuscleGroup } from "./catalog.ts";
-import { totalVolume } from "./training.ts";
+import { setVolume, totalVolume } from "./training.ts";
 import type { WeightPoint } from "./movingAverage.ts";
 
 /** Una serie ya resuelta con su ejercicio (para agrupar por músculo). */
@@ -12,6 +12,7 @@ export interface SummarySet {
   group: MuscleGroup;
   peso: number;
   reps: number;
+  segundos?: number | null;
 }
 
 export interface SummarySession {
@@ -37,7 +38,7 @@ export interface SummaryInput {
 }
 
 export type Assessment = "none" | "excellent" | "good" | "fair" | "low";
-export type Note = "volumeUp" | "volumeDown" | "volumeSame" | "records" | "stalled" | "weightDown" | "weightUp" | "weightStable" | "missedDays" | "allDone";
+export type Note = "volumeUp" | "volumeDown" | "volumeSame" | "records" | "stalled" | "deload" | "weightDown" | "weightUp" | "weightStable" | "missedDays" | "allDone";
 
 export interface WeeklySummaryData {
   version: 1;
@@ -46,13 +47,22 @@ export interface WeeklySummaryData {
   sesiones: { hechas: number; planificadas: number };
   series: number;
   volumen: { total: number; previo: number; cambioPct: number | null; porGrupo: Partial<Record<MuscleGroup, number>> };
-  records: { exerciseId: string; nombre: string; kind: "peso" | "e1rm"; value: number; peso: number; reps: number; fecha: string }[];
+  records: { exerciseId: string; nombre: string; kind: "peso" | "e1rm" | "segundos"; value: number; peso: number; reps: number; fecha: string }[];
   estancados: { exerciseId: string; nombre: string }[];
   peso: { media: number | null; mediaPrevia: number | null; delta: number | null; mediciones: number };
   valoracion: { nivel: Assessment; adherenciaPct: number; notas: Note[] };
 }
 
 const valid = (s: SummarySet) => s.reps > 0;
+
+/**
+ * Aviso de descarga (deload): cuando varios ejercicios a la vez llevan semanas sin mejorar, lo más
+ * probable es fatiga acumulada, no falta de esfuerzo. Regla fija: ≥3 estancados y al menos un tercio
+ * de los ejercicios entrenados esa semana.
+ */
+export function needsDeload(stalled: number, trained: number): boolean {
+  return stalled >= 3 && trained > 0 && stalled / trained >= 1 / 3;
+}
 
 export function buildWeeklySummary(i: SummaryInput): WeeklySummaryData {
   const end = addDays(i.weekStart, 6);
@@ -64,7 +74,10 @@ export function buildWeeklySummary(i: SummaryInput): WeeklySummaryData {
   const total = totalVolume(allSets);
   const previo = totalVolume(i.previousSessions.flatMap((s) => s.sets.filter(valid)));
   const porGrupo: Partial<Record<MuscleGroup, number>> = {};
-  for (const s of allSets) porGrupo[s.group] = (porGrupo[s.group] ?? 0) + Math.round(s.peso * s.reps);
+  for (const s of allSets) {
+    const v = Math.round(setVolume(s));
+    if (v > 0) porGrupo[s.group] = (porGrupo[s.group] ?? 0) + v;
+  }
 
   const records: WeeklySummaryData["records"] = [];
   const estancados: WeeklySummaryData["estancados"] = [];
@@ -103,6 +116,7 @@ export function buildWeeklySummary(i: SummaryInput): WeeklySummaryData {
   if (cambioPct !== null && hechas > 0) notas.push(cambioPct >= 5 ? "volumeUp" : cambioPct <= -10 ? "volumeDown" : "volumeSame");
   if (records.length) notas.push("records");
   if (estancados.length) notas.push("stalled");
+  if (needsDeload(estancados.length, i.histories.length)) notas.push("deload");
   if (peso.delta !== null) notas.push(peso.delta <= -0.15 ? "weightDown" : peso.delta >= 0.15 ? "weightUp" : "weightStable");
 
   let nivel: Assessment = "none";

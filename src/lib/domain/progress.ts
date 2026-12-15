@@ -1,12 +1,12 @@
 import { addDays } from "./dates.ts";
-import { bestsOf, estimate1RM, maxWeight, totalVolume, type SetLite } from "./training.ts";
+import { bestsOf, estimate1RM, isTimedSet, maxSeconds, maxWeight, totalVolume, type SetLite } from "./training.ts";
 
 export interface SessionSets {
   fecha: string;
   sets: SetLite[];
 }
 
-export type Metric = "peso" | "volumen" | "e1rm";
+export type Metric = "peso" | "volumen" | "e1rm" | "segundos";
 
 export interface Point {
   x: string;
@@ -14,9 +14,15 @@ export interface Point {
 }
 
 /** Valores de una sesión para un ejercicio (solo series con repeticiones). */
-export function sessionMetrics(sets: SetLite[]): { peso: number; volumen: number; e1rm: number } {
+export function sessionMetrics(sets: SetLite[]): { peso: number; volumen: number; e1rm: number; segundos: number } {
   const valid = sets.filter((s) => s.reps > 0);
-  return { peso: maxWeight(valid), volumen: totalVolume(valid), e1rm: bestsOf(valid).e1rm };
+  return { peso: maxWeight(valid), volumen: totalVolume(valid), e1rm: bestsOf(valid).e1rm, segundos: maxSeconds(valid) };
+}
+
+/** ¿Es un ejercicio por tiempo? (todas sus series registradas son por tiempo) */
+export function isTimedHistory(entries: SessionSets[]): boolean {
+  const all = entries.flatMap((e) => e.sets.filter((s) => s.reps > 0));
+  return all.length > 0 && all.every(isTimedSet);
 }
 
 export function metricSeries(entries: SessionSets[], metric: Metric): Point[] {
@@ -36,7 +42,7 @@ export function filterRange(points: Point[], range: "8w" | "6m" | "all", today: 
 
 export interface RecordEvent {
   fecha: string;
-  kind: "peso" | "e1rm";
+  kind: "peso" | "e1rm" | "segundos";
   value: number;
   /** peso × reps de la serie que lo logró */
   peso: number;
@@ -52,8 +58,15 @@ export function recordTimeline(entries: SessionSets[]): RecordEvent[] {
   const out: RecordEvent[] = [];
   const history: SetLite[] = [];
   for (const e of sorted) {
-    const valid = e.sets.filter((s) => s.reps > 0 && s.peso > 0);
-    if (history.length && valid.length) {
+    const timed = e.sets.filter((s) => s.reps > 0 && isTimedSet(s));
+    if (timed.length) {
+      const prevBest = maxSeconds(history);
+      const top = [...timed].sort((a, b) => (b.segundos ?? 0) - (a.segundos ?? 0))[0];
+      if (history.some(isTimedSet) && (top.segundos ?? 0) > prevBest) out.push({ fecha: e.fecha, kind: "segundos", value: top.segundos ?? 0, peso: top.peso, reps: top.reps });
+      history.push(...timed);
+    }
+    const valid = e.sets.filter((s) => s.reps > 0 && s.peso > 0 && !isTimedSet(s));
+    if (history.some((s) => !isTimedSet(s)) && valid.length) {
       const prev = bestsOf(history);
       const top = [...valid].sort((a, b) => b.peso - a.peso || b.reps - a.reps)[0];
       if (top.peso > prev.peso) out.push({ fecha: e.fecha, kind: "peso", value: top.peso, peso: top.peso, reps: top.reps });
@@ -66,14 +79,18 @@ export function recordTimeline(entries: SessionSets[]): RecordEvent[] {
   return out;
 }
 
-/** Estancado: con ≥4 sesiones, las 3 últimas no superan el mejor 1RM estimado anterior. */
+/**
+ * Estancado: con ≥4 sesiones, las 3 últimas no superan el mejor 1RM estimado anterior (o la mejor
+ * duración, en los ejercicios por tiempo).
+ */
 export function isStalled(entries: SessionSets[]): boolean {
   const sorted = [...entries].filter((e) => e.sets.some((s) => s.reps > 0)).sort((a, b) => a.fecha.localeCompare(b.fecha));
   if (sorted.length < 4) return false;
+  const key: "e1rm" | "segundos" = isTimedHistory(sorted) ? "segundos" : "e1rm";
   const recent = sorted.slice(-3);
   const earlier = sorted.slice(0, -3);
-  const bestEarlier = Math.max(...earlier.map((e) => sessionMetrics(e.sets).e1rm));
-  const bestRecent = Math.max(...recent.map((e) => sessionMetrics(e.sets).e1rm));
+  const bestEarlier = Math.max(...earlier.map((e) => sessionMetrics(e.sets)[key]));
+  const bestRecent = Math.max(...recent.map((e) => sessionMetrics(e.sets)[key]));
   if (bestEarlier <= 0) return false;
   return bestRecent <= bestEarlier;
 }

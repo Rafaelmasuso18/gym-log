@@ -3,8 +3,31 @@
 import { useApp } from "../AppProvider";
 import { useLive } from "@/lib/hooks";
 import { useLocale } from "@/i18n/provider";
-import { exerciseName, exercisesMap, listDayExercises, setsOfSession } from "@/lib/data/repo";
+import { equipmentOf, exerciseName, exercisesMap, isTimedExercise, listDayExercises, setsOfSession } from "@/lib/data/repo";
+import type { ExerciseRow } from "@/lib/data/types";
 import type { PlanExercise } from "./SessionEditor";
+
+/** Ejercicio añadido sobre la marcha a una sesión (fuera de la rutina). */
+export function planFromExercise(ex: ExerciseRow, locale: string, position: number): PlanExercise {
+  const timed = isTimedExercise(ex);
+  return {
+    key: `extra-${ex.id}`,
+    exerciseId: ex.id,
+    name: exerciseName(ex, locale),
+    group: ex.grupo_muscular,
+    unilateral: ex.unilateral,
+    position,
+    series: 3,
+    repsMin: 8,
+    repsMax: 12,
+    notas: null,
+    restSec: null,
+    superset: null,
+    timed,
+    targetSec: timed ? 30 : null,
+    equipment: equipmentOf(ex),
+  };
+}
 
 /** Plan de un día de la rutina → lista de ejercicios con sus objetivos. */
 export function useDayPlan(dayId: string | null | undefined): PlanExercise[] | undefined {
@@ -27,6 +50,11 @@ export function useDayPlan(dayId: string | null | undefined): PlanExercise[] | u
         repsMin: r.reps_min,
         repsMax: r.reps_max,
         notas: r.notas,
+        restSec: r.descanso_seg ?? null,
+        superset: r.superserie ?? null,
+        timed: isTimedExercise(ex),
+        targetSec: r.segundos_objetivo ?? null,
+        equipment: equipmentOf(ex, r),
       };
     });
   }, [dayId, locale]);
@@ -66,6 +94,11 @@ export function useSessionPlan(sessionId: string | undefined, dayId: string | nu
         repsMin: rde?.reps_min ?? 1,
         repsMax: rde?.reps_max ?? 100,
         notas: null,
+        restSec: rde?.descanso_seg ?? null,
+        superset: null,
+        timed: ex ? isTimedExercise(ex) : sets.some((x) => x.exercise_id === s.exercise_id && (x.segundos ?? 0) > 0),
+        targetSec: rde?.segundos_objetivo ?? null,
+        equipment: equipmentOf(ex, rde),
       });
     }
     return [...byEx.values()].sort((a, b) => a.position - b.position);

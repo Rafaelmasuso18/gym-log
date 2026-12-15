@@ -1,4 +1,4 @@
-import type { MuscleGroup } from "../domain/catalog.ts";
+import type { Equipment, Measure, MuscleGroup } from "../domain/catalog.ts";
 
 /** Columnas comunes de las filas sincronizables. */
 export interface SyncFields {
@@ -14,6 +14,10 @@ export interface ExerciseRow extends SyncFields {
   nombre_en: string | null;
   grupo_muscular: MuscleGroup;
   unilateral: boolean;
+  /** null/ausente = sin especificar ("otro") */
+  equipo?: Equipment | null;
+  /** null/ausente = por repeticiones */
+  medida?: Measure | null;
   owner_id: string | null;
 }
 
@@ -42,6 +46,14 @@ export interface RoutineDayExerciseRow extends SyncFields {
   reps_max: number;
   unilateral: boolean | null;
   notas: string | null;
+  /** Descanso propio tras cada serie (s); null = el de Ajustes */
+  descanso_seg?: number | null;
+  /** Superserie 1..9 (A..I); los ejercicios con el mismo número se alternan */
+  superserie?: number | null;
+  /** Material propio en esta rutina; null = el del ejercicio */
+  equipo?: Equipment | null;
+  /** Ejercicios por tiempo: segundos objetivo por serie */
+  segundos_objetivo?: number | null;
 }
 
 export interface SessionRow extends SyncFields {
@@ -69,6 +81,8 @@ export interface SetRow extends SyncFields {
   reps: number;
   lado: Side | null;
   rpe: number | null;
+  /** Series por tiempo: duración en segundos (y reps = 1) */
+  segundos?: number | null;
 }
 
 export interface BodyWeightRow extends SyncFields {
@@ -83,6 +97,22 @@ export interface WeeklySummaryRow extends SyncFields {
   user_id: string;
   semana_inicio: string;
   datos_json: unknown;
+}
+
+export type GoalType = "ejercicio" | "peso_corporal";
+export type GoalMetric = "peso" | "e1rm" | "segundos" | "peso_corporal";
+
+export interface GoalRow extends SyncFields {
+  id: string;
+  user_id: string;
+  tipo: GoalType;
+  exercise_id: string | null;
+  metrica: GoalMetric;
+  objetivo: number;
+  /** Valor al crear el objetivo (para la barra de progreso) */
+  inicial: number | null;
+  fecha_limite: string | null;
+  conseguido_en: string | null;
 }
 
 export interface ProfileRow {
@@ -121,6 +151,7 @@ export const SYNC_TABLES = [
   "sets",
   "body_weights",
   "weekly_summaries",
+  "goals",
 ] as const;
 
 export type SyncTable = (typeof SYNC_TABLES)[number];

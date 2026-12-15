@@ -56,6 +56,7 @@ const ALIASES: Record<string, string[]> = {
   reps: ["reps", "repeticiones", "repetitions", "rep", "repeticion"],
   lado: ["lado", "side"],
   rpe: ["rpe"],
+  segundos: ["segundos", "seconds", "seg", "secs", "tiempo", "time", "duracion", "duration"],
   notas: ["notas", "notes", "notassesion", "nota", "comentarios"],
 };
 
@@ -106,6 +107,8 @@ export interface ImportSet {
   peso: number;
   reps: number;
   rpe: number | null;
+  /** Series por tiempo (reps = 1) */
+  segundos: number | null;
   ordenEjercicio: number;
 }
 
@@ -128,7 +131,8 @@ export interface ParsedImport {
 export function parseImport(rows: string[][], userId: string): ParsedImport {
   const [header = [], ...body] = rows;
   const columns = detectColumns(header);
-  const missing = (["fecha", "ejercicio", "reps"] as Field[]).filter((f) => columns[f] === undefined);
+  // Hace falta reps o, para ejercicios por tiempo, segundos.
+  const missing = (["fecha", "ejercicio", "reps"] as Field[]).filter((f) => columns[f] === undefined && !(f === "reps" && columns.segundos !== undefined));
   const result: ParsedImport = { sessions: [], columns, skipped: [], missing };
   if (missing.length) return result;
   const get = (r: string[], f: Field) => (columns[f] !== undefined ? (r[columns[f]!] ?? "").trim() : "");
@@ -141,7 +145,9 @@ export function parseImport(rows: string[][], userId: string): ParsedImport {
     if (!fecha) return void result.skipped.push({ row: i + 2, reason: "no_date" });
     const ejercicio = get(r, "ejercicio");
     if (!ejercicio) return void result.skipped.push({ row: i + 2, reason: "no_exercise" });
-    const reps = parseDecimal(get(r, "reps"));
+    const segRaw = parseDecimal(get(r, "segundos"));
+    const segundos = segRaw !== null && segRaw > 0 ? Math.min(36000, Math.round(segRaw)) : null;
+    const reps = segundos ? 1 : parseDecimal(get(r, "reps"));
     if (reps === null || reps <= 0) return void result.skipped.push({ row: i + 2, reason: "no_reps" });
     const dia = get(r, "dia");
     const key = `${fecha}|${norm(dia)}`;
@@ -167,6 +173,7 @@ export function parseImport(rows: string[][], userId: string): ParsedImport {
       peso,
       reps: Math.min(1000, Math.round(reps)),
       rpe: rpe !== null && rpe >= 1 && rpe <= 10 ? rpe : null,
+      segundos,
       ordenEjercicio: exOrder.get(norm(ejercicio))!,
     });
   });

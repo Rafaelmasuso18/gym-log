@@ -53,3 +53,15 @@ Decisiones tomadas por mi cuenta (elegí siempre la opción más sencilla). Cada
 38. **Idioma: gana la elección más reciente** (hora guardada al elegir en el dispositivo frente a `profiles.updated_at`). Antes, recargar justo después de cambiarlo podía devolver el idioma anterior.
 39. **Resumen semanal**: se genera al abrir la app (4 s después) y se compara sin depender del orden de las claves (jsonb las reordena), para no resubirlo en cada arranque.
 40. Las capturas de diseño (`docs/screens`) solo se regeneran con `SCREENS=1` (en el CI, como artefacto).
+
+## Funciones nuevas (diciembre 2026)
+41. **Material del ejercicio** (`exercises.equipo`: barra, mancuernas, polea, máquina de discos, máquina, peso corporal, otro), con cambio por rutina (`routine_day_exercises.equipo`, NULL = el del ejercicio). La **calculadora de discos** solo aparece con barra o máquina de discos: en la barra se descuenta su peso; en las máquinas el peso apuntado son solo los discos. Barra y discos disponibles se configuran en Ajustes y se guardan en el dispositivo.
+42. **Ejercicios por tiempo** (`exercises.medida = 'tiempo'`): la serie guarda `sets.segundos` y `reps = 1`, así todo lo que entiende "serie hecha = reps > 0" sigue funcionando. No suman volumen ni 1RM; los récords y el estancamiento se miden en segundos. Cronómetro que pita al llegar al objetivo.
+43. **Descanso propio por ejercicio** (`descanso_seg`, NULL = el de Ajustes) y **superseries** (`superserie` 1–9, letras A–I): los ejercicios con la misma letra se muestran juntos; completar una serie que no es la última del grupo no lanza el descanso (avisa del siguiente) y la última lanza el mayor descanso del grupo.
+44. **RIR opcional** (Ajustes): se guarda en la columna `rpe` que ya existía (RPE = 10 − RIR; "4+" = RPE 6). Desactivado por defecto para no recargar la pantalla.
+45. **Varias rutinas**: una sola activa (la que usa Hoy y el resumen). Duplicar crea una copia independiente; borrar es lógico y nunca toca entrenos registrados.
+46. **Constancia**: racha de semanas seguidas con al menos tantos entrenos como días tiene la rutina activa (la semana en curso no rompe la racha hasta que termina) y mapa de calor de 26 semanas por nº de series.
+47. **Objetivos** (tabla `goals`, RLS por usuario, sin DELETE): por ejercicio (peso máx., 1RM estimado o tiempo) o peso corporal (media de 7 días; se sabe si es bajar o subir por el valor inicial). Se marcan solos al alcanzarse (al guardar una serie o un peso, o al abrir la pestaña).
+48. **Aviso de descarga** en el resumen semanal: regla fija, ≥3 ejercicios estancados y al menos un tercio de los entrenados esa semana.
+49. **Compartir entreno como imagen**: se dibuja en un `<canvas>` en el propio móvil (nada sale a ningún servidor) y se abre la hoja de compartir; si no se puede, se descarga el PNG.
+50. **Semillas del catálogo**: las migraciones de semilla ya aplicadas no se tocan; `npm run gen:exercises` escribe la más reciente (`*_exercises_seed.sql`) y el test compara solo esa. Todas las columnas nuevas admiten NULL para que un cliente con una versión anterior pueda seguir subiendo filas sin ellas.

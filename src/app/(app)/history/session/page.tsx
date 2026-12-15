@@ -9,11 +9,12 @@ import { useApp } from "@/components/AppProvider";
 import { ExercisePicker } from "@/components/ExercisePicker";
 import { Page, PageHeader } from "@/components/Shell";
 import { SessionEditor, sessionStats, type PlanExercise } from "@/components/workout/SessionEditor";
-import { useSessionPlan } from "@/components/workout/plan";
+import { planFromExercise, useSessionPlan } from "@/components/workout/plan";
+import { ShareSessionButton } from "@/components/workout/ShareSession";
 import { AccentScope, Button, Card, ConfirmSheet, EmptyState, IconButton, Sheet, Skeleton, useToast } from "@/components/ui";
 import { useLive } from "@/lib/hooks";
 import { useLocale } from "@/i18n/provider";
-import { deleteSession, exerciseName, listSessions, restoreSession, setsOfSession, updateSessionDate, updateSessionNotes } from "@/lib/data/repo";
+import { deleteSession, listSessions, restoreSession, setsOfSession, updateSessionDate, updateSessionNotes } from "@/lib/data/repo";
 import type { ExerciseRow } from "@/lib/data/types";
 import { formatDate } from "@/lib/domain/dates";
 import { formatWeight } from "@/lib/domain/numbers";
@@ -122,6 +123,7 @@ function SessionInner() {
                 className="w-full resize-none rounded-2xl border border-border bg-surface-2 p-3 outline-none focus:border-accent-line focus:ring-4 focus:ring-accent-soft"
               />
             </Card>
+            <ShareSessionButton sessionId={session.id} variant="soft" full />
             <div className="grid grid-cols-2 gap-3">
               <Button variant="secondary" onClick={() => setDateSheet(true)}>
                 <CalendarDays size={18} /> {t("changeDate")}
@@ -165,21 +167,7 @@ function SessionInner() {
         open={picker}
         onClose={() => setPicker(false)}
         onPick={(ex: ExerciseRow) =>
-          setExtras((x) => [
-            ...x,
-            {
-              key: `extra-${ex.id}`,
-              exerciseId: ex.id,
-              name: exerciseName(ex, locale),
-              group: ex.grupo_muscular,
-              unilateral: ex.unilateral,
-              position: 100 + (basePlan?.length ?? 0) + x.length,
-              series: 3,
-              repsMin: 8,
-              repsMax: 12,
-              notas: null,
-            },
-          ])
+          setExtras((x) => [...x, planFromExercise(ex, locale, 100 + (basePlan?.length ?? 0) + x.length)])
         }
       />
     </AccentScope>

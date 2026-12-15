@@ -163,6 +163,9 @@ describe("aislamiento de datos de entreno", () => {
       await db.query(
         `insert into public.weekly_summaries (id, user_id, semana_inicio, datos_json) values ($1, $2, '2026-11-23', '{}')`,
         [uuid("ws-a"), ana]);
+      await db.query(
+        `insert into public.goals (id, user_id, tipo, exercise_id, metrica, objetivo, inicial) values ($1, $2, 'ejercicio', $3, 'peso', 100, 60)`,
+        [uuid("goal-a"), ana, catalogId("bench-press")]);
     });
   });
 
@@ -177,6 +180,7 @@ describe("aislamiento de datos de entreno", () => {
       expect(await count(`select 1 from public.sets`)).toBe(0);
       expect(await count(`select 1 from public.body_weights`)).toBe(0);
       expect(await count(`select 1 from public.weekly_summaries`)).toBe(0);
+      expect(await count(`select 1 from public.goals`)).toBe(0);
     });
   });
 
@@ -186,7 +190,34 @@ describe("aislamiento de datos de entreno", () => {
       expect(await count(`select 1 from public.sets`)).toBe(0);
       expect(await count(`select 1 from public.body_weights`)).toBe(0);
       expect(await count(`select 1 from public.weekly_summaries`)).toBe(0);
+      expect(await count(`select 1 from public.goals`)).toBe(0);
     });
+  });
+
+  it("Ana ve sus objetivos y Ben no puede crear uno a nombre de Ana", async () => {
+    expect((await asUser(db, ana, () => db.query(`select id from public.goals`))).rows).toHaveLength(1);
+    await expectDbError(
+      asUser(db, ben, () =>
+        db.query(`insert into public.goals (id, user_id, tipo, metrica, objetivo) values ($1, $2, 'peso_corporal', 'peso_corporal', 70)`, [uuid("evil-goal"), ana])),
+      /row-level security/,
+    );
+  });
+
+  it("nadie borra objetivos de verdad (solo borrado lógico)", async () => {
+    await expectDbError(asUser(db, ana, () => db.query(`delete from public.goals`)), /permission denied/);
+  });
+
+  it("las columnas nuevas validan sus valores", async () => {
+    await expectDbError(
+      asUser(db, ana, () => db.query(`update public.sets set segundos = 0 where id = $1`, [setA])),
+      /check constraint/,
+    );
+    await asUser(db, ana, () => db.query(`update public.sets set segundos = 45, reps = 1 where id = $1`, [setA]));
+    await expectDbError(
+      asUser(db, ana, () =>
+        db.query(`insert into public.goals (id, user_id, tipo, metrica, objetivo) values ($1, $2, 'ejercicio', 'peso', 100)`, [uuid("goal-sin-ej"), ana])),
+      /check constraint/,
+    );
   });
 
   it("Ben no puede insertar series en la sesión de Ana", async () => {

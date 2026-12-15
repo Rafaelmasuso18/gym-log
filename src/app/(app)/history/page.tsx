@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useApp } from "@/components/AppProvider";
 import { Calendar, type DayMarks } from "@/components/Calendar";
+import { Consistency } from "@/components/Consistency";
 import { Page, PageHeader } from "@/components/Shell";
 import { sessionStats } from "@/components/workout/SessionEditor";
 import { AccentScope, Button, Card, Chip, EmptyState, Skeleton } from "@/components/ui";
@@ -43,6 +44,13 @@ export default function HistoryPage() {
           <Skeleton className="h-80" />
         ) : (
           <>
+            <Consistency
+              selected={sel}
+              onSelect={(d) => {
+                setSelected(d);
+                setMonthSel(monthStart(d));
+              }}
+            />
             <Calendar
               month={month}
               onMonth={setMonthSel}

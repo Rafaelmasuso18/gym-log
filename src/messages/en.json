@@ -1,7 +1,23 @@
 {
-  "common": { "loading": "Loading…", "close": "Close", "cancel": "Cancel" },
-  "nav": { "main": "Main navigation", "today": "Today", "routine": "Routine", "history": "History", "progress": "Progress", "settings": "Settings" },
-  "sync": { "offline": "Offline", "pending": "{count, plural, one {# change pending} other {# changes pending}}", "error": "Sync error", "syncing": "Syncing" },
+  "common": {
+    "loading": "Loading…",
+    "close": "Close",
+    "cancel": "Cancel"
+  },
+  "nav": {
+    "main": "Main navigation",
+    "today": "Today",
+    "routine": "Routine",
+    "history": "History",
+    "progress": "Progress",
+    "settings": "Settings"
+  },
+  "sync": {
+    "offline": "Offline",
+    "pending": "{count, plural, one {# change pending} other {# changes pending}}",
+    "error": "Sync error",
+    "syncing": "Syncing"
+  },
   "auth": {
     "loginTitle": "Welcome back",
     "loginSubtitle": "Sign in to see your progress",
@@ -93,7 +109,17 @@
     "finish": "Finish workout",
     "finishTitle": "Great work!",
     "finishConfirm": "Save and finish",
-    "exercises": "Exercises"
+    "exercises": "Exercises",
+    "seconds": "Seconds set",
+    "stopwatch": "Stopwatch",
+    "stop": "Stop",
+    "rir": "RIR",
+    "rirLabel": "Reps in reserve, set {n}",
+    "plates": "Plates",
+    "superset": "Superset {letter}",
+    "supersetHint": "alternate the exercises",
+    "nextInSuperset": "Superset: now {name}",
+    "goalDone": "Goal reached: {name}"
   },
   "routine": {
     "title": "Routine",
@@ -133,7 +159,33 @@
     "save": "Save",
     "dayName": "Day name",
     "dayNamePlaceholder": "E.g. Monday · Chest & triceps",
-    "color": "Color"
+    "color": "Color",
+    "activeRoutine": "Active routine",
+    "myRoutines": "My routines",
+    "supersetN": "Superset {letter}",
+    "targetSeconds": "Target seconds",
+    "rest": "Rest",
+    "restDefault": "Default",
+    "equipment": "Equipment",
+    "equipmentDefault": "Exercise's ({name})",
+    "superset": "Superset",
+    "supersetNone": "No",
+    "supersetHelp": "Exercises with the same letter are alternated; rest starts after the last one.",
+    "routinesHelp": "Only one is active: the one Today uses. Switching routines never changes your past workouts.",
+    "routineActivated": "Active routine: {name}",
+    "active": "Active",
+    "renameRoutine": "Rename routine",
+    "duplicateRoutine": "Duplicate routine",
+    "routineDuplicated": "Routine duplicated",
+    "deleteRoutine": "Delete routine",
+    "newRoutine": "New routine",
+    "routineName": "Routine name",
+    "routineNamePlaceholder": "E.g. Winter bulk",
+    "newRoutineHelp": "The new routine becomes the active one.",
+    "routineCreated": "Routine created",
+    "deleteRoutineTitle": "Delete this routine?",
+    "deleteRoutineBody": "“{name}” will be removed from your routines. Workouts you already logged are kept.",
+    "routineDeleted": "Routine deleted"
   },
   "picker": {
     "title": "Choose exercise",
@@ -147,7 +199,9 @@
     "all": "All",
     "custom": "Custom",
     "createNamed": "Create \"{name}\"",
-    "createNew": "Create custom exercise"
+    "createNew": "Create custom exercise",
+    "equipment": "Equipment",
+    "timed": "Measured by time (seconds)"
   },
   "groups": {
     "chest": "Chest",
@@ -192,7 +246,7 @@
   "progress": {
     "title": "Progress",
     "tabExercises": "Exercises",
-    "tabBody": "Body weight",
+    "tabBody": "Weight",
     "tabWeek": "Week",
     "emptyTitle": "No data yet",
     "emptyBody": "Log a few workouts and your charts and records will appear here.",
@@ -220,7 +274,11 @@
     "recordE1rm": "Est. 1RM",
     "recentSessions": "Recent sessions",
     "chooseExercise": "Choose exercise",
-    "search": "Search…"
+    "search": "Search…",
+    "tabGoals": "Goals",
+    "maxTime": "Max time (s)",
+    "prTime": "Best time",
+    "recordTime": "Time"
   },
   "body": {
     "editFor": "Fix weight for",
@@ -245,7 +303,8 @@
     "history": "Entries",
     "delete": "Delete entry",
     "deleted": "Entry deleted",
-    "undo": "Undo"
+    "undo": "Undo",
+    "goalDone": "Body weight goal reached!"
   },
   "summary": {
     "prevWeek": "Previous week",
@@ -273,7 +332,8 @@
         "weightUp": "Your average weight went up {delta} kg.",
         "weightStable": "Your average weight stayed stable.",
         "missedDays": "You did {done} of {planned} planned workouts.",
-        "allDone": "You completed all {planned} planned workouts."
+        "allDone": "You completed all {planned} planned workouts.",
+        "deload": "Several exercises have stalled at the same time: it may be fatigue. Try a deload week (same exercises at about 60% of the weight or half the sets), then pick up again."
       }
     },
     "inProgress": "In progress",
@@ -339,13 +399,20 @@
     "photoPreview": "Photo preview",
     "photoLoading": "Loading…",
     "zoom": "Zoom",
-    "photoHint": "Drag to frame it. It will be saved cropped to {size}×{size} with no location data."
+    "photoHint": "Drag to frame it. It will be saved cropped to {size}×{size} with no location data.",
+    "trackRir": "Log RIR (effort)",
+    "trackRirHint": "How many reps you had left in reserve on each set.",
+    "plates": "Bar and plates",
+    "platesHelp": "For the plate calculator on barbell and plate-loaded machine exercises.",
+    "barWeight": "Bar weight",
+    "noBar": "None",
+    "availablePlates": "Available plates (kg)"
   },
   "import": {
     "title": "Import workouts",
     "reading": "Reading the file…",
     "readError": "Could not read the file. Save it as CSV (in Excel: Save as → CSV) and try again.",
-    "missing": "Required columns are missing: {cols}. Use the names: fecha/date, ejercicio/exercise, reps (optional: day, set, weight, side, rpe, notes).",
+    "missing": "Required columns are missing: {cols}. Use the names: fecha/date, ejercicio/exercise, reps (or seconds) (optional: day, set, weight, side, rpe, notes).",
     "noRows": "No valid set was found (check dates and reps).",
     "sessions": "{count, plural, one {# workout} other {# workouts}}",
     "sets": "{count, plural, one {# set} other {# sets}}",
@@ -354,7 +421,7 @@
     "created": "{count, plural, one {# new exercise will be created as custom} other {# new exercises will be created as custom}}: {names}",
     "skipped": "{count, plural, one {# row will be ignored (no date, exercise or reps).} other {# rows will be ignored (no date, exercise or reps).}}",
     "safe": "Importing deletes nothing. Importing the same file again does not duplicate anything.",
-    "format": "Supported columns: date, day, exercise, set, weight, reps, side, rpe, notes. Comma or dot decimals and dates like 23/11/2026 or 2026-11-23 are accepted.",
+    "format": "Supported columns: date, day, exercise, set, weight, reps, seconds, side, rpe, notes. Comma or dot decimals and dates like 23/11/2026 or 2026-11-23 are accepted.",
     "confirm": "Import",
     "importing": "Importing…",
     "done": "Imported {sessions, plural, one {# workout} other {# workouts}} ({sets, plural, one {# set} other {# sets}})"
@@ -389,15 +456,117 @@
     "language": "Language",
     "title": "Privacy policy",
     "updated": "Last updated: 24 November 2026",
-    "who": { "title": "Who is responsible", "body": "Gym Log is a private, personal-use app run by the person who gave you your invite code. That person is the controller of your data." },
-    "data": { "title": "What data we keep", "body": "Your email and name, your routines, your workouts (weights, reps, dates and notes), your body weight, your settings and, only if you upload one, your profile photo. We keep nothing else and use no third-party analytics." },
-    "purpose": { "title": "What we use it for", "body": "Only to make the app work: showing your history and progress, syncing it across your devices and generating your weekly summaries with automatic rules (no artificial intelligence)." },
-    "where": { "title": "Where it is stored", "body": "On servers in the European Union (Supabase, EU region) and on your own device (IndexedDB) so it works offline. Connections are encrypted." },
-    "retention": { "title": "For how long", "body": "As long as you have the account. Deletions apply immediately on your device; weekly encrypted backups are rotated and old ones are removed automatically." },
-    "rights": { "title": "Your rights", "body": "You can download all your data (CSV and JSON) and delete your account, photo included, from Settings at any time. You can also ask the administrator for access, rectification or erasure." },
-    "photo": { "title": "Profile photo (optional)", "body": "It is voluntary. It is cropped and shrunk on your device, with no location data, and stored in a private space only you can access. You can change or delete it whenever you like." },
-    "cookies": { "title": "Cookies and tracking", "body": "We only use the strictly necessary cookies to keep you signed in and remember your language. There are no tracking or advertising cookies." },
-    "security": { "title": "Security", "body": "Each user can only see and change their own data (row-level security). The administrator can manage invites and accounts but cannot read your workouts." },
-    "contact": { "title": "Contact", "body": "For any question or request about your data, write to the person who invited you." }
+    "who": {
+      "title": "Who is responsible",
+      "body": "Gym Log is a private, personal-use app run by the person who gave you your invite code. That person is the controller of your data."
+    },
+    "data": {
+      "title": "What data we keep",
+      "body": "Your email and name, your routines, your workouts (weights, reps, dates and notes), your body weight, your settings and, only if you upload one, your profile photo. We keep nothing else and use no third-party analytics."
+    },
+    "purpose": {
+      "title": "What we use it for",
+      "body": "Only to make the app work: showing your history and progress, syncing it across your devices and generating your weekly summaries with automatic rules (no artificial intelligence)."
+    },
+    "where": {
+      "title": "Where it is stored",
+      "body": "On servers in the European Union (Supabase, EU region) and on your own device (IndexedDB) so it works offline. Connections are encrypted."
+    },
+    "retention": {
+      "title": "For how long",
+      "body": "As long as you have the account. Deletions apply immediately on your device; weekly encrypted backups are rotated and old ones are removed automatically."
+    },
+    "rights": {
+      "title": "Your rights",
+      "body": "You can download all your data (CSV and JSON) and delete your account, photo included, from Settings at any time. You can also ask the administrator for access, rectification or erasure."
+    },
+    "photo": {
+      "title": "Profile photo (optional)",
+      "body": "It is voluntary. It is cropped and shrunk on your device, with no location data, and stored in a private space only you can access. You can change or delete it whenever you like."
+    },
+    "cookies": {
+      "title": "Cookies and tracking",
+      "body": "We only use the strictly necessary cookies to keep you signed in and remember your language. There are no tracking or advertising cookies."
+    },
+    "security": {
+      "title": "Security",
+      "body": "Each user can only see and change their own data (row-level security). The administrator can manage invites and accounts but cannot read your workouts."
+    },
+    "contact": {
+      "title": "Contact",
+      "body": "For any question or request about your data, write to the person who invited you."
+    }
+  },
+  "equipment": {
+    "barra": "Barbell",
+    "mancuernas": "Dumbbells",
+    "polea": "Cable",
+    "maquina_discos": "Plate-loaded machine",
+    "maquina": "Machine",
+    "peso_corporal": "Bodyweight",
+    "otro": "Other"
+  },
+  "plates": {
+    "title": "Plate calculator",
+    "weight": "Total weight (kg)",
+    "bar": "Includes the {kg} kg bar",
+    "machine": "Machine: the logged weight is plates only",
+    "perSide": "Per side",
+    "none": "Just the bar",
+    "loaded": "Total loaded: {kg} kg",
+    "remainder": "Not exact: {kg} kg short with your plates",
+    "configure": "Set up bar and plates in Settings"
+  },
+  "consistency": {
+    "weeks": "{count, plural, one {# week} other {# weeks}}",
+    "streakHelp": "in a row with {target, plural, one {# workout} other {# workouts}} or more",
+    "thisWeek": "This week",
+    "best": "Best: {count, plural, one {# wk} other {# wks}}",
+    "heatmap": "Training days in the last 6 months",
+    "sets": "{count, plural, =0 {no workout} one {# set} other {# sets}}",
+    "less": "Less",
+    "more": "More"
+  },
+  "goals": {
+    "new": "New goal",
+    "emptyTitle": "No goals yet",
+    "emptyBody": "Set a target (for example, bench press at 100 kg) and see how far you are.",
+    "bodyWeight": "Body weight",
+    "metric": {
+      "peso": "Max weight",
+      "e1rm": "Estimated 1RM",
+      "segundos": "Time",
+      "peso_corporal": "7-day average"
+    },
+    "now": "Now",
+    "from": "from {value}",
+    "achieved": "Reached on {date}",
+    "overdue": "Past deadline",
+    "daysLeft": "{count, plural, =0 {Ends today} one {# day left} other {# days left}}",
+    "delete": "Delete goal",
+    "deleteTitle": "Delete this goal?",
+    "deleteBody": "It will be removed from your list. Your workouts don't change.",
+    "created": "Goal created",
+    "type": "Type",
+    "typeExercise": "Exercise",
+    "exercise": "Exercise",
+    "chooseExercise": "Choose exercise",
+    "metricLabel": "Metric",
+    "target": "Target ({unit})",
+    "deadline": "Deadline (optional)",
+    "deadlineHint": "To see how many days are left.",
+    "save": "Save goal",
+    "targetLine": "Target: {value} · {metric}"
+  },
+  "share": {
+    "share": "Share image",
+    "preparing": "Preparing…",
+    "error": "Couldn't create the image.",
+    "workout": "Workout",
+    "sets": "{count, plural, one {# set} other {# sets}}",
+    "statSets": "Sets",
+    "statVolume": "Volume",
+    "statTime": "Time",
+    "more": "+ {count, plural, one {# more exercise} other {# more exercises}}"
   }
 }

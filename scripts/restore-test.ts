@@ -62,7 +62,7 @@ for (const b of parseCopy(readFileSync(join(dir, "auth-data.sql"), "utf8")).filt
 }
 
 // Datos de la app, en orden de dependencias.
-const ORDER = ["profiles", "invites", "provision_tokens", "exercises", "routines", "routine_days", "routine_day_exercises", "sessions", "sets", "body_weights", "weekly_summaries"];
+const ORDER = ["profiles", "invites", "provision_tokens", "exercises", "routines", "routine_days", "routine_day_exercises", "sessions", "sets", "body_weights", "weekly_summaries", "goals"];
 const blocks = parseCopy(readFileSync(join(dir, "public-data.sql"), "utf8")).filter((b) => b.table.startsWith("public."));
 blocks.sort((a, b) => ORDER.indexOf(a.table.slice(7)) - ORDER.indexOf(b.table.slice(7)));
 for (const b of blocks) {

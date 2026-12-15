@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Copy, Minus, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Copy, Link2, ListChecks, Minus, Pencil, Plus, Timer, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useApp } from "@/components/AppProvider";
@@ -11,11 +11,15 @@ import { AccentScope, Button, Card, Chip, ConfirmSheet, EmptyState, IconButton, 
 import { useLive } from "@/lib/hooks";
 import { useLocale } from "@/i18n/provider";
 import {
-  addDay, addExerciseToDay, createRoutineFromTemplate, deleteDay, duplicateDay, exerciseName, getActiveRoutine, listDayExercises,
-  listDays, removeDayExercise, reorderDayExercises, reorderDays, updateDay, updateDayExercise,
+  activateRoutine, addDay, addExerciseToDay, createRoutineFromTemplate, deleteDay, deleteRoutine, duplicateDay, duplicateRoutine, equipmentOf, exerciseName,
+  getActiveRoutine, isTimedExercise, listDayExercises, listDays, listRoutines, removeDayExercise, renameRoutine, reorderDayExercises, reorderDays, updateDay,
+  updateDayExercise,
 } from "@/lib/data/repo";
 import { setMeta } from "@/lib/data/db";
-import type { ExerciseRow, RoutineDayExerciseRow, RoutineDayRow } from "@/lib/data/types";
+import type { ExerciseRow, RoutineDayExerciseRow, RoutineDayRow, RoutineRow } from "@/lib/data/types";
+import { EQUIPMENT, type Equipment } from "@/lib/domain/catalog";
+import { formatClock } from "@/components/workout/rest";
+import { supersetLetter } from "@/components/workout/SessionEditor";
 import { ACCENTS, INITIAL_TEMPLATE } from "@/lib/domain/templates";
 
 export default function RoutinePage() {
@@ -29,6 +33,7 @@ export default function RoutinePage() {
   const [editDay, setEditDay] = useState<RoutineDayRow | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<RoutineDayRow | null>(null);
   const [newDay, setNewDay] = useState(false);
+  const [routinesOpen, setRoutinesOpen] = useState(false);
 
   async function startFromTemplate(template: boolean) {
     await createRoutineFromTemplate(db, userId, template ? INITIAL_TEMPLATE : null, locale, t("defaultName"));
@@ -73,7 +78,6 @@ export default function RoutinePage() {
     <>
       <PageHeader
         title={t("title")}
-        subtitle={routine.nombre}
         right={
           <Button size="sm" onClick={() => setNewDay(true)}>
             <Plus size={16} /> {t("addDay")}
@@ -81,6 +85,19 @@ export default function RoutinePage() {
         }
       />
       <Page>
+        <button
+          type="button"
+          onClick={() => setRoutinesOpen(true)}
+          className="mb-3 flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 text-left shadow-card active:scale-[0.99]"
+        >
+          <span className="min-w-0">
+            <span className="block text-xs font-semibold text-muted">{t("activeRoutine")}</span>
+            <span className="block truncate text-lg font-bold">{routine.nombre}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-accent-ink">
+            <ListChecks size={18} /> {t("myRoutines")}
+          </span>
+        </button>
         <p className="mb-3 text-sm text-muted">{t("pastSafe")}</p>
         {days.length === 0 ? (
           <EmptyState illustration="routine" title={t("noDaysTitle")} body={t("noDaysBody")} action={<Button onClick={() => setNewDay(true)}>{t("addDay")}</Button>} />
@@ -120,6 +137,7 @@ export default function RoutinePage() {
           }
         }}
       />
+      <RoutinesSheet open={routinesOpen} onClose={() => setRoutinesOpen(false)} activeId={routine.id} />
       <ConfirmSheet
         open={!!confirmDelete}
         title={t("deleteDayTitle")}
@@ -186,14 +204,23 @@ function DayCard({
                   {(r, { handle: h }) => {
                     const ex = exMap.get(r.exercise_id);
                     const uni = r.unilateral ?? ex?.unilateral;
+                    const timed = isTimedExercise(ex);
                     return (
                       <div className="flex items-center gap-1 rounded-2xl bg-surface-2/70 py-1 pl-1 pr-1">
                         <DragHandle handle={h} label={t("dragExercise")} />
                         <button type="button" onClick={() => setEditRde(r)} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-xl text-left active:bg-surface-2">
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate font-semibold">{ex ? exerciseName(ex, locale) : "?"}</span>
+                            <span className="flex items-center gap-1.5">
+                              {r.superserie && (
+                                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-accent px-1.5 text-xs font-extrabold text-white" title={t("supersetN", { letter: supersetLetter(r.superserie) })}>
+                                  <Link2 size={11} /> {supersetLetter(r.superserie)}
+                                </span>
+                              )}
+                              <span className="block truncate font-semibold">{ex ? exerciseName(ex, locale) : "?"}</span>
+                            </span>
                             <span className="block text-sm text-muted">
-                              {r.series_objetivo} × {r.reps_min === r.reps_max ? r.reps_min : `${r.reps_min}–${r.reps_max}`}
+                              {r.series_objetivo} × {timed ? `${r.segundos_objetivo ?? 30} s` : r.reps_min === r.reps_max ? r.reps_min : `${r.reps_min}–${r.reps_max}`}
+                              {r.descanso_seg ? ` · ⏱ ${formatClock(r.descanso_seg)}` : ""}
                               {uni ? ` · ${t("perSide")}` : ""}
                               {r.notas ? ` · ${r.notas}` : ""}
                             </span>
@@ -237,16 +264,16 @@ function DayCard({
 }
 
 /* ---------------------------------------------------------------- Hoja: ejercicio de la rutina */
-function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+function Stepper({ label, value, min, max, step = 1, onChange }: { label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void }) {
   return (
     <div>
       <p className="mb-1.5 text-sm font-semibold">{label}</p>
       <div className="flex items-center rounded-2xl bg-surface-2">
-        <IconButton label={`${label} −`} onClick={() => onChange(Math.max(min, value - 1))} className="size-12">
+        <IconButton label={`${label} −`} onClick={() => onChange(Math.max(min, value - step))} className="size-12">
           <Minus size={18} />
         </IconButton>
         <span className="flex-1 text-center text-xl font-extrabold tabular-nums">{value}</span>
-        <IconButton label={`${label} +`} onClick={() => onChange(Math.min(max, value + 1))} className="size-12">
+        <IconButton label={`${label} +`} onClick={() => onChange(Math.min(max, value + step))} className="size-12">
           <Plus size={18} />
         </IconButton>
       </div>
@@ -256,6 +283,7 @@ function Stepper({ label, value, min, max, onChange }: { label: string; value: n
 
 function ExerciseSheet({ rde, exercise, onClose }: { rde: RoutineDayExerciseRow | null; exercise?: ExerciseRow; onClose: () => void }) {
   const t = useTranslations("routine");
+  const te = useTranslations("equipment");
   const { db } = useApp();
   const { locale } = useLocale();
   // Se lee la fila viva para que los botones +/- se reflejen al instante.
@@ -264,7 +292,9 @@ function ExerciseSheet({ rde, exercise, onClose }: { rde: RoutineDayExerciseRow 
   const [note, setNote] = useState<string | null>(null);
   if (!cur) return null;
   const uni = cur.unilateral ?? exercise?.unilateral ?? false;
+  const timed = isTimedExercise(exercise);
   const patch = (p: Parameters<typeof updateDayExercise>[2]) => updateDayExercise(db, cur.id, p);
+  const exEquipment = equipmentOf(exercise);
   return (
     <Sheet
       open
@@ -299,9 +329,67 @@ function ExerciseSheet({ rde, exercise, onClose }: { rde: RoutineDayExerciseRow 
     >
       <div className="space-y-4 pb-3">
         <Stepper label={t("targetSets")} value={cur.series_objetivo} min={1} max={10} onChange={(v) => patch({ series_objetivo: v })} />
-        <div className="grid grid-cols-2 gap-3">
-          <Stepper label={t("repsMin")} value={cur.reps_min} min={1} max={50} onChange={(v) => patch({ reps_min: v })} />
-          <Stepper label={t("repsMax")} value={cur.reps_max} min={1} max={50} onChange={(v) => patch({ reps_max: v })} />
+        {timed ? (
+          <Stepper label={t("targetSeconds")} value={cur.segundos_objetivo ?? 30} min={5} max={600} step={5} onChange={(v) => patch({ segundos_objetivo: v })} />
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            <Stepper label={t("repsMin")} value={cur.reps_min} min={1} max={50} onChange={(v) => patch({ reps_min: v })} />
+            <Stepper label={t("repsMax")} value={cur.reps_max} min={1} max={50} onChange={(v) => patch({ reps_max: v })} />
+          </div>
+        )}
+        <div className="grid gap-3">
+          <label className="block">
+            <span className="mb-1.5 flex items-center gap-1 text-sm font-semibold">
+              <Timer size={14} /> {t("rest")}
+            </span>
+            <select
+              value={cur.descanso_seg ?? ""}
+              onChange={(e) => patch({ descanso_seg: e.target.value === "" ? null : Number(e.target.value) })}
+              className="h-12 w-full rounded-2xl border border-border bg-surface-2 px-3 text-base font-semibold"
+            >
+              <option value="">{t("restDefault")}</option>
+              {[30, 45, 60, 75, 90, 120, 150, 180, 240, 300].map((v) => (
+                <option key={v} value={v}>
+                  {formatClock(v)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold">{t("equipment")}</span>
+            <select
+              value={cur.equipo ?? ""}
+              onChange={(e) => patch({ equipo: e.target.value === "" ? null : (e.target.value as Equipment) })}
+              className="h-12 w-full rounded-2xl border border-border bg-surface-2 px-3 text-base font-semibold"
+            >
+              <option value="">{t("equipmentDefault", { name: te(exEquipment) })}</option>
+              {EQUIPMENT.map((q) => (
+                <option key={q} value={q}>
+                  {te(q)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div>
+          <p className="mb-1.5 flex items-center gap-1 text-sm font-semibold">
+            <Link2 size={14} /> {t("superset")}
+          </p>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("superset")}>
+            {[null, 1, 2, 3, 4].map((n) => (
+              <button
+                key={n ?? 0}
+                type="button"
+                role="radio"
+                aria-checked={(cur.superserie ?? null) === n}
+                onClick={() => patch({ superserie: n })}
+                className={cx("min-h-10 min-w-12 rounded-full px-3.5 text-sm font-bold", (cur.superserie ?? null) === n ? "bg-accent text-white" : "bg-surface-2 text-muted")}
+              >
+                {n === null ? t("supersetNone") : supersetLetter(n)}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-muted">{t("supersetHelp")}</p>
         </div>
         <label className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 p-3.5">
           <span>
@@ -370,5 +458,137 @@ function DaySheet({ open, day, onClose, onSave }: { open: boolean; day: RoutineD
         <Chip tone="neutral">{t("pastSafeShort")}</Chip>
       </div>
     </Sheet>
+  );
+}
+
+/* ---------------------------------------------------------------- Hoja: mis rutinas */
+function RoutinesSheet({ open, onClose, activeId }: { open: boolean; onClose: () => void; activeId: string }) {
+  const t = useTranslations("routine");
+  const { db, userId } = useApp();
+  const { locale } = useLocale();
+  const toast = useToast();
+  const routines = useLive(() => listRoutines(db), []) ?? [];
+  const [renaming, setRenaming] = useState<RoutineRow | null>(null);
+  const [name, setName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [confirmDel, setConfirmDel] = useState<RoutineRow | null>(null);
+
+  async function create(template: boolean) {
+    const r = await createRoutineFromTemplate(db, userId, template ? INITIAL_TEMPLATE : null, locale, name.trim() || t("defaultName"));
+    if (name.trim()) await renameRoutine(db, r.id, name);
+    setCreating(false);
+    setName("");
+    toast(t("routineCreated"));
+    onClose();
+  }
+
+  return (
+    <>
+      <Sheet open={open && !renaming && !creating && !confirmDel} onClose={onClose} title={t("myRoutines")}>
+        <p className="mb-3 text-sm text-muted">{t("routinesHelp")}</p>
+        <ul className="space-y-2 pb-2">
+          {routines.map((r) => {
+            const active = r.id === activeId;
+            return (
+              <li key={r.id} className={cx("flex items-center gap-1 rounded-2xl border p-1.5", active ? "border-accent-line bg-accent-soft/50" : "border-border")}>
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  onClick={async () => {
+                    if (!active) {
+                      await activateRoutine(db, r.id);
+                      toast(t("routineActivated", { name: r.nombre }));
+                    }
+                    onClose();
+                  }}
+                  className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 text-left active:bg-surface-2"
+                >
+                  <span className={cx("flex size-6 shrink-0 items-center justify-center rounded-full border-2", active ? "border-accent bg-accent text-white" : "border-border")}>{active && <Check size={14} strokeWidth={3} />}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-bold">{r.nombre}</span>
+                    {active && <span className="block text-xs font-semibold text-accent-ink">{t("active")}</span>}
+                  </span>
+                </button>
+                <IconButton
+                  label={t("renameRoutine")}
+                  onClick={() => {
+                    setName(r.nombre);
+                    setRenaming(r);
+                  }}
+                >
+                  <Pencil size={18} />
+                </IconButton>
+                <IconButton
+                  label={t("duplicateRoutine")}
+                  onClick={async () => {
+                    await duplicateRoutine(db, r.id, t("copySuffix"));
+                    toast(t("routineDuplicated"));
+                  }}
+                >
+                  <Copy size={18} />
+                </IconButton>
+                {routines.length > 1 && (
+                  <IconButton label={t("deleteRoutine")} onClick={() => setConfirmDel(r)} className="text-danger">
+                    <Trash2 size={18} />
+                  </IconButton>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <Button variant="soft" full className="mt-2" onClick={() => setCreating(true)}>
+          <Plus size={18} /> {t("newRoutine")}
+        </Button>
+      </Sheet>
+
+      <Sheet
+        open={!!renaming}
+        onClose={() => setRenaming(null)}
+        title={t("renameRoutine")}
+        footer={
+          <Button
+            size="lg"
+            full
+            disabled={!name.trim()}
+            onClick={async () => {
+              if (renaming) await renameRoutine(db, renaming.id, name);
+              setRenaming(null);
+            }}
+          >
+            {t("save")}
+          </Button>
+        }
+      >
+        <div className="pb-3">
+          <Input label={t("routineName")} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoFocus />
+        </div>
+      </Sheet>
+
+      <Sheet open={creating} onClose={() => setCreating(false)} title={t("newRoutine")}>
+        <div className="space-y-3 pb-3">
+          <Input label={t("routineName")} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={t("routineNamePlaceholder")} />
+          <p className="text-sm text-muted">{t("newRoutineHelp")}</p>
+          <Button full onClick={() => create(true)}>
+            {t("useTemplate")}
+          </Button>
+          <Button variant="secondary" full onClick={() => create(false)}>
+            {t("startEmpty")}
+          </Button>
+        </div>
+      </Sheet>
+
+      <ConfirmSheet
+        open={!!confirmDel}
+        title={t("deleteRoutineTitle")}
+        message={t("deleteRoutineBody", { name: confirmDel?.nombre ?? "" })}
+        confirmLabel={t("delete")}
+        danger
+        onClose={() => setConfirmDel(null)}
+        onConfirm={async () => {
+          if (confirmDel) await deleteRoutine(db, confirmDel.id);
+          toast(t("routineDeleted"));
+        }}
+      />
+    </>
   );
 }

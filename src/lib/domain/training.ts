@@ -7,7 +7,11 @@ export interface SetLite {
   reps: number;
   lado?: "I" | "D" | null;
   orden?: number;
+  /** Serie por tiempo: duración en segundos (reps = 1). No cuenta para volumen ni 1RM. */
+  segundos?: number | null;
 }
+
+export const isTimedSet = (s: Pick<SetLite, "segundos">): boolean => (s.segundos ?? 0) > 0;
 
 /** 1RM estimado. Epley hasta 12 reps; por encima la estimación no es fiable → null. */
 export function estimate1RM(peso: number, reps: number): number | null {
@@ -17,7 +21,7 @@ export function estimate1RM(peso: number, reps: number): number | null {
 }
 
 export function setVolume(s: SetLite): number {
-  return s.peso * s.reps;
+  return isTimedSet(s) ? 0 : s.peso * s.reps;
 }
 
 export function totalVolume(sets: SetLite[]): number {
@@ -29,7 +33,11 @@ export function maxWeight(sets: SetLite[]): number {
 }
 
 export function best1RM(sets: SetLite[]): number {
-  return sets.reduce((m, s) => Math.max(m, estimate1RM(s.peso, s.reps) ?? 0), 0);
+  return sets.reduce((m, s) => (isTimedSet(s) ? m : Math.max(m, estimate1RM(s.peso, s.reps) ?? 0)), 0);
+}
+
+export function maxSeconds(sets: SetLite[]): number {
+  return sets.reduce((m, s) => Math.max(m, s.segundos ?? 0), 0);
 }
 
 /** Incremento sugerido de peso: pasos pequeños para cargas ligeras (polea, laterales). */
@@ -77,17 +85,19 @@ export interface RecordBest {
   peso: number;
   e1rm: number;
   volumen: number;
+  segundos: number;
 }
 
 export function bestsOf(sets: SetLite[]): RecordBest {
   return {
-    peso: maxWeight(sets),
+    peso: maxWeight(sets.filter((s) => !isTimedSet(s))),
     e1rm: best1RM(sets),
-    volumen: sets.reduce((m, s) => Math.max(m, s.peso * s.reps), 0),
+    volumen: sets.reduce((m, s) => Math.max(m, setVolume(s)), 0),
+    segundos: maxSeconds(sets),
   };
 }
 
-export type RecordKind = "peso" | "e1rm" | "volumen";
+export type RecordKind = "peso" | "e1rm" | "volumen" | "segundos";
 
 /**
  * ¿Esta serie bate algún récord previo? `previous` son las series de sesiones ANTERIORES (y de
@@ -95,7 +105,13 @@ export type RecordKind = "peso" | "e1rm" | "volumen";
  */
 export function detectRecords(previous: SetLite[], candidate: SetLite): RecordKind[] {
   const prev = previous.filter((s) => s.reps > 0);
-  if (!prev.length || candidate.reps <= 0 || candidate.peso <= 0) return [];
+  if (!prev.length || candidate.reps <= 0) return [];
+  if (isTimedSet(candidate)) {
+    // Por tiempo: récord si dura más que nunca (con el mismo peso o más).
+    const best = maxSeconds(prev.filter((s) => s.peso <= candidate.peso));
+    return best > 0 && (candidate.segundos ?? 0) > best ? ["segundos"] : [];
+  }
+  if (candidate.peso <= 0) return [];
   const b = bestsOf(prev);
   const out: RecordKind[] = [];
   if (candidate.peso > b.peso) out.push("peso");

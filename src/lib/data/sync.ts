@@ -48,7 +48,7 @@ function toLocal(table: SyncTable, r: Row & { synced_at?: string }): Record<stri
     row.inicio = norm(row.inicio as string | null);
     row.fin = norm(row.fin as string | null);
   }
-  for (const k of ["peso", "rpe"]) if (typeof row[k] === "string") row[k] = Number(row[k]);
+  for (const k of ["peso", "rpe", "objetivo", "inicial"]) if (typeof row[k] === "string") row[k] = Number(row[k]);
   row._dirty = 0;
   return row;
 }

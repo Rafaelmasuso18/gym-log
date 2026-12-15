@@ -68,7 +68,7 @@ if (URL_ && ANON) {
   }
   if (SERVICE) {
     const admin = createClient(URL_, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
-    for (const t of ["profiles", "invites", "exercises", "routines", "routine_days", "routine_day_exercises", "sessions", "sets", "body_weights", "weekly_summaries"]) {
+    for (const t of ["profiles", "invites", "exercises", "routines", "routine_days", "routine_day_exercises", "sessions", "sets", "body_weights", "weekly_summaries", "goals"]) {
       const { error } = await admin.from(t).select("*", { head: true, count: "exact" }).limit(1);
       if (error) bad(`Falta la tabla ${t}: ${error.message}`);
       else ok(`Tabla ${t}`);
