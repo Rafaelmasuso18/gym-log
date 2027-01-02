@@ -43,7 +43,7 @@
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19",
-    "eslint": "^9",
+    "eslint": "^10",
     "eslint-config-next": "^16.5.1",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.2.0",
